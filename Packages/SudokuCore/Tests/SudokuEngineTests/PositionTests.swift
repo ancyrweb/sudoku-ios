@@ -25,6 +25,35 @@ struct PositionTests {
     #expect(try #require(Position(row: 6, column: 2)).box == 6)
   }
 
+  @Test func everyCellHasTwentyDistinctPeers() {
+    for position in Position.all {
+      let peers = position.peers
+
+      #expect(peers.count == 20)
+      #expect(Set(peers).count == 20)
+      #expect(!peers.contains(position))
+    }
+  }
+
+  @Test func peersAreTheRowColumnAndBox() throws {
+    let topLeft = try #require(Position(row: 0, column: 0))
+
+    let peers = Set(topLeft.peers)
+
+    #expect(peers.contains(try #require(Position(row: 0, column: 8))))  // same row
+    #expect(peers.contains(try #require(Position(row: 8, column: 0))))  // same column
+    #expect(peers.contains(try #require(Position(row: 2, column: 2))))  // same box
+    #expect(!peers.contains(try #require(Position(row: 3, column: 3))))  // none of them
+  }
+
+  @Test func peerRelationIsSymmetric() {
+    for position in Position.all {
+      for peer in position.peers {
+        #expect(peer.isPeer(of: position))
+      }
+    }
+  }
+
   @Test func describesAsPlayerCoordinates() throws {
     #expect(try #require(Position(row: 2, column: 4)).description == "r3c5")
   }

@@ -3,8 +3,11 @@ import SudokuGame
 import SwiftUI
 
 /// The 9×9 board: cells plus grid lines, always square.
+///
+/// Tapping a cell focuses it. The focused cell and its peers are highlighted.
 struct BoardView: View {
   let game: Game
+  @Binding var focus: Position?
 
   var body: some View {
     GeometryReader { proxy in
@@ -13,17 +16,32 @@ struct BoardView: View {
 
       ZStack(alignment: .topLeading) {
         ForEach(Position.all, id: \.self) { position in
-          CellView(cell: game.cell(at: position), side: cellSide)
-            .offset(
-              x: CGFloat(position.column) * cellSide,
-              y: CGFloat(position.row) * cellSide)
+          CellView(
+            cell: game.cell(at: position),
+            highlight: highlight(for: position),
+            side: cellSide
+          )
+          .onTapGesture { focus = position }
+          .offset(
+            x: CGFloat(position.column) * cellSide,
+            y: CGFloat(position.row) * cellSide)
         }
+
         GridLines(cellSide: cellSide)
       }
       .frame(width: side, height: side)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .aspectRatio(1, contentMode: .fit)
+  }
+
+  private func highlight(for position: Position) -> CellView.Highlight {
+    guard let focus else { return .none }
+
+    if position == focus { return .focused }
+    if position.isPeer(of: focus) { return .peer }
+
+    return .none
   }
 }
 
@@ -35,6 +53,7 @@ private struct GridLines: View {
     Canvas { context, size in
       for index in 1...8 {
         let offset = CGFloat(index) * cellSide
+
         var path = Path()
         path.move(to: CGPoint(x: offset, y: 0))
         path.addLine(to: CGPoint(x: offset, y: size.height))
@@ -57,6 +76,8 @@ private struct GridLines: View {
 }
 
 #Preview {
-  BoardView(game: .sample)
+  @Previewable @State var focus = Position(row: 4, column: 4)
+
+  BoardView(game: .sample, focus: $focus)
     .padding()
 }

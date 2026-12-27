@@ -33,6 +33,23 @@ public struct Position: Hashable, Codable, Sendable, CustomStringConvertible {
   /// All 81 positions, in row-major order.
   public static let all: [Position] = (0..<81).map { Position(index: $0)! }
 
+  /// The 20 other cells that share this cell's row, column or box.
+  ///
+  /// A digit placed here can't appear in any of them.
+  public var peers: [Position] { Self.peerTable[index] }
+
+  /// Whether `other` shares a row, column or box with this cell (a cell is not its own peer).
+  public func isPeer(of other: Position) -> Bool {
+    guard other != self else { return false }
+
+    return other.row == row || other.column == column || other.box == box
+  }
+
+  /// Peers of every position, by index, computed once.
+  private static let peerTable: [[Position]] = all.map { position in
+    all.filter { position.isPeer(of: $0) }
+  }
+
   /// 1-based, like "r1c1" for the top-left cell, as a player would say it.
   public var description: String { "r\(row + 1)c\(column + 1)" }
 }
