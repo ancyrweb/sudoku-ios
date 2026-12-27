@@ -144,3 +144,35 @@ struct BoardTextTests {
     #expect(BoardText.status(game, focus: empty) == "r1c3: 4, yours")
   }
 }
+
+struct LaunchTests {
+  @Test func playsByDefaultOrWithASeed() {
+    #expect(Launch(arguments: []) == .play(seed: nil))
+    #expect(Launch(arguments: ["--seed", "42"]) == .play(seed: 42))
+  }
+
+  @Test func benchesWithAnOptionalCount() {
+    #expect(Launch(arguments: ["bench"]) == .bench(count: 20))
+    #expect(Launch(arguments: ["bench", "--count", "5"]) == .bench(count: 5))
+  }
+
+  @Test func rejectsAnythingElse() {
+    #expect(Launch(arguments: ["--seed"]) == nil)
+    #expect(Launch(arguments: ["--seed", "-1"]) == nil)
+    #expect(Launch(arguments: ["bench", "--count", "0"]) == nil)
+    #expect(Launch(arguments: ["bench", "5"]) == nil)
+    #expect(Launch(arguments: ["play"]) == nil)
+  }
+}
+
+struct BenchTests {
+  @Test func reportsOneLinePerTarget() {
+    var rng = SeededGenerator(seed: 5)
+
+    let lines = Bench.run(count: 2, using: &rng).split(separator: "\n")
+
+    #expect(lines.count == 1 + Bench.targets.count)
+    #expect(lines[1].hasPrefix("    40        2"))
+    #expect(lines[1].hasSuffix("40/40.0/40"))
+  }
+}

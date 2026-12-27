@@ -79,4 +79,27 @@ struct FullGameTests {
     #expect(throws: MoveError.gameIsOver) { try game.place(Digit(1)!, at: r1c3) }
     #expect(game == finished)
   }
+
+  @Test("A fresh puzzle every time, each with a single solution, played to the end")
+  func playsAGeneratedPuzzleToTheEnd() async throws {
+    // S5 — a new game is a newly generated puzzle, different from the last one.
+    var game = await Game.generate()
+    let previous = await Game.generate()
+
+    #expect(game.puzzle != previous.puzzle)
+    #expect(game.board == game.puzzle)  // nothing placed yet
+
+    // Exactly one solution, so it can be solved by logic alone.
+    #expect(Solver.countSolutions(of: game.puzzle) == 1)
+
+    // Play it out as a player who found that solution would.
+    let solution = try #require(Solver.solve(game.puzzle))
+
+    for position in Position.all where game.cell(at: position) == .empty {
+      #expect(game.isSolved == false)
+      try game.place(solution[position]!, at: position)
+    }
+
+    #expect(game.isSolved)
+  }
 }

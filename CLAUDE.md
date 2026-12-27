@@ -37,8 +37,11 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 # Engine and game tests (on the Mac, no simulator), with warnings as errors
 (cd Packages/SudokuCore && swift test -Xswiftc -warnings-as-errors)
 
-# Play in the terminal
+# Play in the terminal (--seed N replays the same puzzle)
 (cd Packages/SudokuCore && swift run sudoku)
+
+# Time the generator, in release like on the device
+(cd Packages/SudokuCore && swift run -c release sudoku bench --count 100)
 
 # Coverage of the package (llvm-cov show <same args> <file> for line detail).
 # main.swift is excluded: it is only the CLI's I/O loop, with no logic to test.

@@ -81,7 +81,31 @@ public enum MoveError: Error, Hashable, Sendable {
 }
 
 extension Game {
-  /// A fixed puzzle to play until puzzles are generated.
+  /// How many givens a new game starts with, until difficulty levels arrive (S6).
+  public static let standardGivens = 36
+
+  /// Starts a game on a newly generated puzzle with a single solution.
+  ///
+  /// Pass a ``SeededGenerator`` to get the same puzzle every time.
+  public static func generate(
+    givens: Int = standardGivens,
+    using rng: inout some RandomNumberGenerator
+  ) -> Game {
+    Game(puzzle: Generator.generate(givens: givens, using: &rng).puzzle)
+  }
+
+  /// Starts a game on a newly generated puzzle, without blocking the caller.
+  ///
+  /// Generation runs on the concurrent pool, so a front end's main thread stays
+  /// responsive while the puzzle is prepared.
+  @concurrent
+  public static func generate(givens: Int = standardGivens) async -> Game {
+    var rng = SystemRandomNumberGenerator()
+
+    return generate(givens: givens, using: &rng)
+  }
+
+  /// A fixed puzzle with a known solution, for tests and examples.
   public static let sample = Game(
     puzzle: Grid(
       """

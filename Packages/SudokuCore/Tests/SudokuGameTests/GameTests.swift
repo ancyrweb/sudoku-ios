@@ -160,3 +160,28 @@ struct FinishTests {
     #expect(game == solved)
   }
 }
+
+struct NewGameTests {
+  @Test func startsOnAFreshPuzzleWithNoEntries() {
+    var rng = SeededGenerator(seed: 11)
+
+    let game = Game.generate(using: &rng)
+
+    #expect(game.puzzle.filledCount == Game.standardGivens)
+    #expect(game.board == game.puzzle)
+    #expect(Solver.countSolutions(of: game.puzzle) == 1)
+  }
+
+  @Test func twoGamesInARowAreDifferent() async {
+    let first = await Game.generate()
+    let second = await Game.generate()
+
+    #expect(first.puzzle != second.puzzle)
+  }
+
+  @Test func honoursTheRequestedGivens() async {
+    let game = await Game.generate(givens: 40)
+
+    #expect(game.puzzle.filledCount == 40)
+  }
+}
