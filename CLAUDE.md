@@ -36,6 +36,12 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 # Engine and game tests (on the Mac, no simulator), with warnings as errors
 (cd Packages/SudokuCore && swift test -Xswiftc -warnings-as-errors)
 
+# Coverage of the engine and game layers (llvm-cov show <same args> <file> for line detail)
+(cd Packages/SudokuCore && swift test --enable-code-coverage \
+  && BIN=$(swift build --show-bin-path) \
+  && xcrun llvm-cov report "$BIN/SudokuCorePackageTests.xctest/Contents/MacOS/SudokuCorePackageTests" \
+    -instr-profile "$BIN/codecov/default.profdata" -ignore-filename-regex='(\.build|Tests)/')
+
 # Build the iPad app
 xcodebuild -project Sudoku.xcodeproj -scheme Sudoku \
   -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' build
@@ -51,6 +57,8 @@ passed on the command line, because Xcode builds package dependencies with
   `.editorconfig` mirrors it for Xcode.
 - Every public declaration has a doc comment, starting with a one-line summary.
 - Protocol types are written `any P` (`ExistentialAny` is on).
+- Negate booleans with `== false`, never a prefix `!`: `cell.isGiven == false`, not
+  `!cell.isGiven`. (`!` stays fine for `!=` and force unwraps.)
 - Use blank lines to separate logical steps inside a function. The formatter keeps
   blank lines but never adds them, so this is on us:
   - a blank line after a `guard` (or a group of guards) before the main work

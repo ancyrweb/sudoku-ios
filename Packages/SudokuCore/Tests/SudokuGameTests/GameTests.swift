@@ -39,6 +39,8 @@ struct MoveTests {
     try game.place(four, at: empty)
 
     #expect(game.cell(at: empty) == .entry(four))
+    #expect(game.cell(at: empty).digit == four)
+    #expect(game.cell(at: empty).isGiven == false)
   }
 
   @Test func placingAgainReplacesTheDigit() throws {

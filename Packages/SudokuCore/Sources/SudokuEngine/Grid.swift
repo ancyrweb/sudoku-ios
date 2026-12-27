@@ -15,7 +15,7 @@ public struct Grid: Hashable, Codable, Sendable {
   public init?(_ text: String) {
     var cells: [Digit?] = []
 
-    for character in text where !character.isWhitespace {
+    for character in text where character.isWhitespace == false {
       switch character {
       case ".", "0":
         cells.append(nil)

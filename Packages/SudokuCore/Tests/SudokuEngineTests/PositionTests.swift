@@ -31,7 +31,7 @@ struct PositionTests {
 
       #expect(peers.count == 20)
       #expect(Set(peers).count == 20)
-      #expect(!peers.contains(position))
+      #expect(peers.contains(position) == false)
     }
   }
 
@@ -43,7 +43,7 @@ struct PositionTests {
     #expect(peers.contains(try #require(Position(row: 0, column: 8))))  // same row
     #expect(peers.contains(try #require(Position(row: 8, column: 0))))  // same column
     #expect(peers.contains(try #require(Position(row: 2, column: 2))))  // same box
-    #expect(!peers.contains(try #require(Position(row: 3, column: 3))))  // none of them
+    #expect(peers.contains(try #require(Position(row: 3, column: 3))) == false)  // none of them
   }
 
   @Test func peerRelationIsSymmetric() {
@@ -64,5 +64,11 @@ struct DigitTests {
     #expect(Digit(0) == nil)
     #expect(Digit(10) == nil)
     #expect(Digit.all.map(\.rawValue) == Array(1...9))
+  }
+
+  @Test func ordersByValue() {
+    #expect(Digit(2)! < Digit(7)!)
+    #expect((Digit(7)! < Digit(2)!) == false)
+    #expect(Digit.all.shuffled().sorted() == Digit.all)
   }
 }

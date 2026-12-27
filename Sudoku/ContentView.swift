@@ -23,7 +23,7 @@ struct ContentView: View {
           onDigit: place,
           onErase: erase
         )
-        .disabled(!canEdit)
+        .disabled(canEdit == false)
       }
       .padding(32)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -34,7 +34,7 @@ struct ContentView: View {
   private var canEdit: Bool {
     guard let focus else { return false }
 
-    return !game.cell(at: focus).isGiven
+    return game.cell(at: focus).isGiven == false
   }
 
   // The pad is disabled on givens, so a refused move can only come from a race
