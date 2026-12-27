@@ -4,7 +4,9 @@ A personal toy project: a Sudoku game for my iPhone, iPad and MacBook Pro.
 No App Store release, no monetization, no accounts. The goal is a pleasant
 game that I enjoy using, and a fun thing to build.
 
-Tech direction: native SwiftUI multiplatform app, with the game logic in a separate Swift package.
+Tech direction: a game engine and game logic decoupled from any interface, so the game
+can be played from a command line as well as from the app. The app is native SwiftUI;
+the engine and game logic live in a separate Swift package.
 
 ---
 
@@ -14,26 +16,28 @@ Goal: **play a generated puzzle from start to finish on my iPad.** This is the
 smallest version that's actually playable. Everything else in this document builds on it.
 
 ### In the MVP
-- **Platform: iPad only.** Built as a SwiftUI app so iPhone and Mac can be added
-  later without a rewrite.
-- **Grid:** 9×9 grid with clear 3×3 box borders. The givens look different from my
-  entries and can't be edited.
-- **Input:** tap a cell to select it. Tap an on-screen number pad to enter a digit,
-  and an erase button to clear it.
-- **Row / column / box highlighting** around the selected cell (see 1.5).
+- **Platform: iPad only** for the app, plus a command-line front end that proves the
+  game works without any interface code. iPhone and Mac can be added later without a rewrite.
+- **Puzzle:** a 9×9 grid. I can always tell the givens from my own digits, and the
+  givens can't be changed.
+- **Play:** I focus a cell, then place a digit 1–9 in it or clear it.
+- **Constraints in view:** the focused cell's row, column and box (its peers) stand
+  out from the rest of the grid (see 1.5).
 - **Generator:** produces puzzles with exactly one solution.
 - **Rough difficulty:** Easy / Medium / Hard, set by how many digits are removed
   (approximate; real grading comes later).
-- **New game:** pick a difficulty. Ask to confirm if a puzzle is in progress.
-- **Solved detection:** a small "solved" moment when the grid is complete and correct.
-- **Resume game:** the current puzzle survives closing the app (see 1.7).
+- **New game:** pick a difficulty. I must confirm if a puzzle is in progress.
+- **Finishing:** I'm told when the puzzle is solved, and the game is then over.
+- **Resume game:** progress is kept automatically and survives quitting (see 1.7).
+
+Detailed behaviour: [STORIES.md](STORIES.md).
 
 ### Not in the MVP (next, roughly in this order)
 1. Notes (1.3), which become important for Medium/Hard puzzles
 2. Same-digit highlighting (1.4)
 3. Conflict feedback (1.6)
 4. Real difficulty grading by solving technique (1.1 / 1.2)
-5. iPhone and Mac, including Mac keyboard input
+5. iPhone and Mac apps
 
 ---
 
