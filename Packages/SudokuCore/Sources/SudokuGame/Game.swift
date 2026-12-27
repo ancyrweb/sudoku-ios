@@ -26,6 +26,36 @@ public struct Game: Hashable, Sendable {
 
     return .empty
   }
+
+  /// Places `digit` at `position`, replacing any digit the player put there before.
+  ///
+  /// Any digit is accepted, even one that breaks the rules: the game doesn't judge moves.
+  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given. The game is unchanged.
+  public mutating func place(_ digit: Digit, at position: Position) throws(MoveError) {
+    try ensureEditable(position)
+
+    entries[position] = digit
+  }
+
+  /// Clears the digit the player put at `position`.
+  ///
+  /// Clearing an empty cell does nothing.
+  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given. The game is unchanged.
+  public mutating func clear(at position: Position) throws(MoveError) {
+    try ensureEditable(position)
+
+    entries[position] = nil
+  }
+
+  private func ensureEditable(_ position: Position) throws(MoveError) {
+    if puzzle[position] != nil { throw .cellIsGiven }
+  }
+}
+
+/// Why the game refused a move.
+public enum MoveError: Error, Hashable, Sendable {
+  /// The cell is part of the puzzle and can never change.
+  case cellIsGiven
 }
 
 extension Game {
