@@ -1,0 +1,64 @@
+# Sudoku
+
+Personal toy project: a Sudoku game for iPad (MVP), later iPhone and Mac.
+Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
+
+## Architecture
+
+- `Packages/SudokuCore`: local Swift package, all logic, no UI.
+  - `SudokuEngine`: pure domain (Digit, Position, Grid, rules, solver, generator).
+    No I/O, deterministic (inject randomness).
+  - `SudokuGame`: the game session (`Game`): commands, queries, state. Depends only
+    on `SudokuEngine`. Ports (protocols) for anything external, like persistence.
+- `Sudoku/`: the iPad app (SwiftUI), a thin front end. It translates input into `Game`
+  commands and renders state. No game rules here.
+- A CLI front end comes with S4. It must stay possible to play the whole game
+  without the app.
+- Dependencies point down only: front ends → `SudokuGame` → `SudokuEngine`.
+- UI state (like the focused cell) belongs to the front end. Game commands take
+  explicit positions.
+
+## Stories
+
+`STORIES.md` describes player behaviour and game rules, never interface details
+(no buttons, colours, overlays, files). Technical notes go in its
+"How the stories are built" section.
+
+## Commands
+
+Run from the repo root.
+
+```sh
+# Format, then lint (lint must be clean before committing)
+swift format --in-place --recursive --parallel Packages Sudoku
+swift format lint --strict --recursive --parallel Packages Sudoku
+
+# Engine and game tests (on the Mac, no simulator), with warnings as errors
+(cd Packages/SudokuCore && swift test -Xswiftc -warnings-as-errors)
+
+# Build the iPad app
+xcodebuild -project Sudoku.xcodeproj -scheme Sudoku \
+  -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' build
+```
+
+Warnings as errors: on for the app (Xcode build settings). For the package it is
+passed on the command line, because Xcode builds package dependencies with
+`-suppress-warnings`, which conflicts with setting it in `Package.swift`.
+
+## Code style
+
+- `swift-format` with `.swift-format` at the root: 2-space indentation, 100 columns.
+  `.editorconfig` mirrors it for Xcode.
+- Every public declaration has a doc comment, starting with a one-line summary.
+- Protocol types are written `any P` (`ExistentialAny` is on).
+- Use blank lines to separate logical steps inside a function. The formatter keeps
+  blank lines but never adds them, so this is on us:
+  - a blank line after a `guard` (or a group of guards) before the main work
+  - a blank line between distinct steps (set up, compute, store, return)
+  - tests: arrange / act / assert separated by blank lines
+- Tests use Swift Testing (`import Testing`, `@Test`, `#expect`, `#require`).
+
+## Workflow
+
+- One commit per story (or per hygiene change). Format, lint and test before committing.
+- Commit only when asked.
