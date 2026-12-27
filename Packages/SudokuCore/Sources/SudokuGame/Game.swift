@@ -27,10 +27,27 @@ public struct Game: Hashable, Sendable {
     return .empty
   }
 
+  /// The grid as the player sees it: the givens plus the player's digits.
+  public var board: Grid {
+    var board = puzzle
+
+    for position in Position.all where puzzle[position] == nil {
+      board[position] = entries[position]
+    }
+
+    return board
+  }
+
+  /// Whether the puzzle is solved.
+  ///
+  /// A solved game is over: it refuses every further move.
+  public var isSolved: Bool { board.isSolved }
+
   /// Places `digit` at `position`, replacing any digit the player put there before.
   ///
   /// Any digit is accepted, even one that breaks the rules: the game doesn't judge moves.
-  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given. The game is unchanged.
+  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given, or
+  ///   ``MoveError/gameIsOver`` if the puzzle is solved. The game is unchanged.
   public mutating func place(_ digit: Digit, at position: Position) throws(MoveError) {
     try ensureEditable(position)
 
@@ -40,7 +57,8 @@ public struct Game: Hashable, Sendable {
   /// Clears the digit the player put at `position`.
   ///
   /// Clearing an empty cell does nothing.
-  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given. The game is unchanged.
+  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given, or
+  ///   ``MoveError/gameIsOver`` if the puzzle is solved. The game is unchanged.
   public mutating func clear(at position: Position) throws(MoveError) {
     try ensureEditable(position)
 
@@ -48,6 +66,7 @@ public struct Game: Hashable, Sendable {
   }
 
   private func ensureEditable(_ position: Position) throws(MoveError) {
+    if isSolved { throw .gameIsOver }
     if puzzle[position] != nil { throw .cellIsGiven }
   }
 }
@@ -56,6 +75,9 @@ public struct Game: Hashable, Sendable {
 public enum MoveError: Error, Hashable, Sendable {
   /// The cell is part of the puzzle and can never change.
   case cellIsGiven
+
+  /// The puzzle is solved, so the grid can no longer change.
+  case gameIsOver
 }
 
 extension Game {

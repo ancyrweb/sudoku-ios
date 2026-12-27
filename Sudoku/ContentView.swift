@@ -17,6 +17,13 @@ struct ContentView: View {
 
       layout {
         BoardView(game: game, focus: $focus)
+          .overlay {
+            if game.isSolved {
+              SolvedBanner()
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+          }
+          .animation(.spring(duration: 0.5, bounce: 0.4), value: game.isSolved)
 
         NumberPad(
           arrangement: isLandscape ? .block : .row,
@@ -30,15 +37,17 @@ struct ContentView: View {
     }
   }
 
-  /// Whether the focused cell can take a digit: there is one, and it isn't a given.
+  /// Whether the focused cell can take a digit: the game isn't over, a cell is focused,
+  /// and it isn't a given.
   private var canEdit: Bool {
-    guard let focus else { return false }
+    guard game.isSolved == false, let focus else { return false }
 
     return game.cell(at: focus).isGiven == false
   }
 
-  // The pad is disabled on givens, so a refused move can only come from a race
-  // with focus changes. Ignoring it leaves the game unchanged, which is the rule.
+  // The pad is disabled on givens and once solved, so a refused move can only come
+  // from a race with focus changes. Ignoring it leaves the game unchanged, which is
+  // the rule.
 
   private func place(_ digit: Digit) {
     guard let focus else { return }

@@ -48,6 +48,16 @@
                ReferencedContainer = "container:Packages/SudokuCore">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AcceptanceTests"
+               BuildableName = "AcceptanceTests"
+               BlueprintName = "AcceptanceTests"
+               ReferencedContainer = "container:Packages/SudokuCore">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

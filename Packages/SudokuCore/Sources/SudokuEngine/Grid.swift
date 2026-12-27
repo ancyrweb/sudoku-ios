@@ -41,6 +41,17 @@ public struct Grid: Hashable, Codable, Sendable {
   public var filledCount: Int {
     cells.lazy.compactMap { $0 }.count
   }
+
+  /// Whether the grid is a finished Sudoku.
+  ///
+  /// True when every cell holds a digit and no row, column or box holds a digit twice.
+  public var isSolved: Bool {
+    guard filledCount == 81 else { return false }
+
+    return Position.units.allSatisfy { unit in
+      Set(unit.compactMap { self[$0] }).count == 9
+    }
+  }
 }
 
 extension Grid: CustomStringConvertible {

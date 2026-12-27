@@ -12,8 +12,9 @@ Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
     on `SudokuEngine`. Ports (protocols) for anything external, like persistence.
 - `Sudoku/`: the iPad app (SwiftUI), a thin front end. It translates input into `Game`
   commands and renders state. No game rules here.
-- A CLI front end comes with S4. It must stay possible to play the whole game
-  without the app.
+- `SudokuCLI` (in the package, product `sudoku`): terminal front end. Parsing
+  (`Command`) and session state (`Session`) are tested; `main.swift` is only I/O.
+  It must stay possible to play the whole game without the app.
 - Dependencies point down only: front ends → `SudokuGame` → `SudokuEngine`.
 - UI state (like the focused cell) belongs to the front end. Game commands take
   explicit positions.
@@ -36,11 +37,16 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 # Engine and game tests (on the Mac, no simulator), with warnings as errors
 (cd Packages/SudokuCore && swift test -Xswiftc -warnings-as-errors)
 
-# Coverage of the engine and game layers (llvm-cov show <same args> <file> for line detail)
+# Play in the terminal
+(cd Packages/SudokuCore && swift run sudoku)
+
+# Coverage of the package (llvm-cov show <same args> <file> for line detail).
+# main.swift is excluded: it is only the CLI's I/O loop, with no logic to test.
 (cd Packages/SudokuCore && swift test --enable-code-coverage \
   && BIN=$(swift build --show-bin-path) \
   && xcrun llvm-cov report "$BIN/SudokuCorePackageTests.xctest/Contents/MacOS/SudokuCorePackageTests" \
-    -instr-profile "$BIN/codecov/default.profdata" -ignore-filename-regex='(\.build|Tests)/')
+    -instr-profile "$BIN/codecov/default.profdata" \
+    -ignore-filename-regex='(\.build|Tests)/|SudokuCLI/main\.swift')
 
 # Build the iPad app
 xcodebuild -project Sudoku.xcodeproj -scheme Sudoku \
@@ -65,6 +71,8 @@ passed on the command line, because Xcode builds package dependencies with
   - a blank line between distinct steps (set up, compute, store, return)
   - tests: arrange / act / assert separated by blank lines
 - Tests use Swift Testing (`import Testing`, `@Test`, `#expect`, `#require`).
+- `AcceptanceTests` plays whole games through the public API only (no `@testable`),
+  one step per story. Extend it with each story.
 
 ## Workflow
 

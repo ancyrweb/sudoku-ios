@@ -45,6 +45,24 @@ public struct Position: Hashable, Codable, Sendable, CustomStringConvertible {
     return other.row == row || other.column == column || other.box == box
   }
 
+  /// The nine rows, each listed left to right.
+  public static let rows: [[Position]] = (0..<9).map { row in
+    (0..<9).map { Position(row: row, column: $0)! }
+  }
+
+  /// The nine columns, each listed top to bottom.
+  public static let columns: [[Position]] = (0..<9).map { column in
+    (0..<9).map { Position(row: $0, column: column)! }
+  }
+
+  /// The nine 3×3 boxes, numbered like ``box``, each in row-major order.
+  public static let boxes: [[Position]] = (0..<9).map { box in
+    all.filter { $0.box == box }
+  }
+
+  /// All 27 units (rows, columns and boxes): each must hold every digit exactly once.
+  public static let units: [[Position]] = rows + columns + boxes
+
   /// Peers of every position, by index, computed once.
   private static let peerTable: [[Position]] = all.map { position in
     all.filter { position.isPeer(of: $0) }

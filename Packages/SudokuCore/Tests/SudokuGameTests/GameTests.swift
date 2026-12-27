@@ -88,3 +88,75 @@ struct MoveTests {
     #expect(game == Game.sample)
   }
 }
+
+struct FinishTests {
+  static let solution = Grid(
+    """
+    534678912
+    672195348
+    198342567
+    859761423
+    426853791
+    713924856
+    961537284
+    287419635
+    345286179
+    """)!
+
+  /// The empty cells of the sample, in row-major order.
+  static let emptyCells = Position.all.filter { Game.sample.puzzle[$0] == nil }
+
+  /// The sample with every empty cell filled from the solution except `skipping`.
+  func almostSolved(skipping last: Position) throws -> Game {
+    var game = Game.sample
+
+    for position in Self.emptyCells where position != last {
+      try game.place(Self.solution[position]!, at: position)
+    }
+
+    return game
+  }
+
+  @Test func boardCombinesGivensAndEntries() throws {
+    var game = Game.sample
+    let position = try #require(Self.emptyCells.first)
+
+    try game.place(Digit(4)!, at: position)
+
+    #expect(game.board[position] == Digit(4))
+    #expect(game.board.filledCount == Game.sample.puzzle.filledCount + 1)
+  }
+
+  @Test func placingTheLastCorrectDigitSolvesThePuzzle() throws {
+    let last = try #require(Self.emptyCells.last)
+    var game = try almostSolved(skipping: last)
+    #expect(game.isSolved == false)
+
+    try game.place(Self.solution[last]!, at: last)
+
+    #expect(game.isSolved)
+  }
+
+  @Test func aFullGridThatBreaksTheRulesIsNotSolved() throws {
+    let last = try #require(Self.emptyCells.last)
+    var game = try almostSolved(skipping: last)
+    let wrong = try #require(Digit.all.first { $0 != Self.solution[last] })
+
+    try game.place(wrong, at: last)
+
+    #expect(game.board.filledCount == 81)
+    #expect(game.isSolved == false)
+  }
+
+  @Test func aSolvedGameRefusesEveryMove() throws {
+    let last = try #require(Self.emptyCells.last)
+    var game = try almostSolved(skipping: last)
+    try game.place(Self.solution[last]!, at: last)
+    let solved = game
+
+    #expect(throws: MoveError.gameIsOver) { try game.place(Digit(1)!, at: last) }
+    #expect(throws: MoveError.gameIsOver) { try game.clear(at: last) }
+
+    #expect(game == solved)
+  }
+}

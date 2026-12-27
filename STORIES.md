@@ -125,10 +125,12 @@ These are technical guidelines, not part of the stories themselves.
   knows about SwiftUI.
 - **Done means:**
   - the behaviour is covered by tests on the engine and game layers
-  - it is playable from the iPad app
+  - the acceptance test (a whole game through the public API) shows the story's
+    criteria in action
+  - it is playable from the iPad app and from the CLI
 - **The CLI** is the proof that the boundary holds. It is also a dev tool, for
-  example to time the generator and check how many givens it produces. It comes with
-  S4 (a fully playable sample puzzle) and grows with the following stories.
+  example to time the generator and check how many givens it produces. It arrived
+  with S4 (a fully playable sample puzzle) and grows with the following stories.
 
 ## Decisions taken
 
