@@ -7,7 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1000000000000000000000D /* SudokuCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000B /* SudokuCore */; };
+		A1000000000000000000000D /* SudokuGame in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000B /* SudokuGame */; };
+		A10000000000000000000014 /* SudokuEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000013 /* SudokuEngine */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,7 +28,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1000000000000000000000D /* SudokuCore in Frameworks */,
+				A1000000000000000000000D /* SudokuGame in Frameworks */,
+				A10000000000000000000014 /* SudokuEngine in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -70,7 +72,8 @@
 			);
 			name = Sudoku;
 			packageProductDependencies = (
-				A1000000000000000000000B /* SudokuCore */,
+				A1000000000000000000000B /* SudokuGame */,
+				A10000000000000000000013 /* SudokuEngine */,
 			);
 			productName = Sudoku;
 			productReference = A10000000000000000000005 /* Sudoku.app */;
@@ -275,9 +278,13 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A1000000000000000000000B /* SudokuCore */ = {
+		A1000000000000000000000B /* SudokuGame */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = SudokuCore;
+			productName = SudokuGame;
+		};
+		A10000000000000000000013 /* SudokuEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SudokuEngine;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

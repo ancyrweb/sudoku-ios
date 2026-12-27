@@ -8,10 +8,15 @@ let package = Package(
         .macOS(.v15),
     ],
     products: [
-        .library(name: "SudokuCore", targets: ["SudokuCore"]),
+        // Pure domain: grid, rules, solver, generator. No UI, no I/O.
+        .library(name: "SudokuEngine", targets: ["SudokuEngine"]),
+        // Game session: what a player can do with a puzzle. Depends only on the engine.
+        .library(name: "SudokuGame", targets: ["SudokuGame"]),
     ],
     targets: [
-        .target(name: "SudokuCore"),
-        .testTarget(name: "SudokuCoreTests", dependencies: ["SudokuCore"]),
+        .target(name: "SudokuEngine"),
+        .target(name: "SudokuGame", dependencies: ["SudokuEngine"]),
+        .testTarget(name: "SudokuEngineTests", dependencies: ["SudokuEngine"]),
+        .testTarget(name: "SudokuGameTests", dependencies: ["SudokuGame"]),
     ]
 )

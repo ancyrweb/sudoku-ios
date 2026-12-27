@@ -32,9 +32,19 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "SudokuCoreTests"
-               BuildableName = "SudokuCoreTests"
-               BlueprintName = "SudokuCoreTests"
+               BlueprintIdentifier = "SudokuEngineTests"
+               BuildableName = "SudokuEngineTests"
+               BlueprintName = "SudokuEngineTests"
+               ReferencedContainer = "container:Packages/SudokuCore">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "SudokuGameTests"
+               BuildableName = "SudokuGameTests"
+               BlueprintName = "SudokuGameTests"
                ReferencedContainer = "container:Packages/SudokuCore">
             </BuildableReference>
          </TestableReference>

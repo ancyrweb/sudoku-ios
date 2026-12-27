@@ -1,10 +1,12 @@
-import SudokuCore
+import SudokuGame
 import SwiftUI
 
 struct ContentView: View {
+    @State private var game = Game.sample
+
     var body: some View {
-        Text("Sudoku \(SudokuCore.size)×\(SudokuCore.size)")
-            .font(.largeTitle)
+        BoardView(game: game)
+            .padding(32)
     }
 }
 
