@@ -1,7 +1,7 @@
 import SudokuEngine
 import SwiftUI
 
-/// Digits 1–9, an erase key and a notes key.
+/// Digits 1–9 and, unless told otherwise, an erase key and a notes key.
 ///
 /// A single row under the board in portrait; a 3×3 block beside it in landscape. While
 /// the notes key is on, digits go into the focused cell's notes instead.
@@ -14,6 +14,10 @@ struct NumberPad: View {
 
   let arrangement: Arrangement
   @Binding var isTakingNotes: Bool
+
+  /// Whether the erase and notes keys are shown: a lesson only needs the digits.
+  var showsEditingKeys = true
+
   let onDigit: (Digit) -> Void
   let onErase: () -> Void
 
@@ -23,8 +27,11 @@ struct NumberPad: View {
       // Keys share the width of the board.
       HStack(spacing: 12) {
         ForEach(Digit.all, id: \.self, content: digitKey)
-        eraseKey
-        notesKey
+
+        if showsEditingKeys {
+          eraseKey
+          notesKey
+        }
       }
 
     case .block:
@@ -37,9 +44,11 @@ struct NumberPad: View {
           }
         }
 
-        HStack(spacing: 12) {
-          eraseKey
-          notesKey
+        if showsEditingKeys {
+          HStack(spacing: 12) {
+            eraseKey
+            notesKey
+          }
         }
       }
       .frame(width: 240)

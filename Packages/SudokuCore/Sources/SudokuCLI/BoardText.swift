@@ -10,9 +10,13 @@ import SudokuGame
 /// cells in conflict as `!5!`, which wins over the other marks but the focus.
 enum BoardText {
   static func render(_ game: Game, focus: Position?) -> String {
+    "    \(game.difficulty.name) · \(clock(game.elapsed))\n" + renderGrid(game, focus: focus)
+  }
+
+  /// The board alone, without the line that gives the level and the time.
+  static func renderGrid(_ game: Game, focus: Position?) -> String {
     var lines: [String] = []
 
-    lines.append("    \(game.difficulty.name) · \(clock(game.elapsed))")
     lines.append(columnHeader(focus: focus))
     lines.append(separator)
 

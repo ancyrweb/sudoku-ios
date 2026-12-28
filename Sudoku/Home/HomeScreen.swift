@@ -1,8 +1,8 @@
 import SudokuGame
 import SwiftUI
 
-/// The first screen: welcomes the player, who continues the saved game or starts a new
-/// one, and can read about the game.
+/// The first screen: welcomes the player, who continues the saved game, starts a new one
+/// or follows a lesson, and can read about the game.
 struct HomeScreen: View {
   /// The game to continue, if one was saved.
   let saved: Game?
@@ -15,6 +15,9 @@ struct HomeScreen: View {
 
   /// Starts a new game at the given level, without asking: this screen asks first.
   let onNewGame: (Difficulty) -> Void
+
+  /// Opens a lesson.
+  let onLearn: (Lesson) -> Void
 
   /// The level of a new game waiting for the player to confirm losing the saved one.
   @State private var pendingNewGame: Difficulty?
@@ -40,6 +43,7 @@ struct HomeScreen: View {
         }
 
         newGame
+        lessons
       }
       .disabled(isPreparing)
       .overlay {
@@ -118,6 +122,39 @@ struct HomeScreen: View {
     }
   }
 
+  private var lessons: some View {
+    VStack(spacing: 12) {
+      Text("Learn")
+        .font(.headline)
+        .foregroundStyle(.secondary)
+
+      ForEach(Lesson.all, id: \.technique) { lesson in
+        Button {
+          onLearn(lesson)
+        } label: {
+          HStack(spacing: 12) {
+            Image(systemName: "graduationcap")
+              .font(.title2)
+
+            VStack(alignment: .leading, spacing: 2) {
+              Text(lesson.title)
+                .font(.title3.weight(.medium))
+
+              Text(lesson.summary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+          }
+          .padding(.horizontal, 8)
+          .frame(maxWidth: .infinity, minHeight: 56)
+        }
+        .buttonStyle(.bordered)
+      }
+    }
+  }
+
   /// Starts a new game, or asks first if the saved one would lose progress.
   private func requestNewGame(_ difficulty: Difficulty) {
     if saved?.isInProgress == true {
@@ -129,9 +166,11 @@ struct HomeScreen: View {
 }
 
 #Preview("First launch") {
-  HomeScreen(saved: nil, isPreparing: false, onContinue: {}, onNewGame: { _ in })
+  HomeScreen(
+    saved: nil, isPreparing: false, onContinue: {}, onNewGame: { _ in }, onLearn: { _ in })
 }
 
 #Preview("Coming back") {
-  HomeScreen(saved: .sample, isPreparing: false, onContinue: {}, onNewGame: { _ in })
+  HomeScreen(
+    saved: .sample, isPreparing: false, onContinue: {}, onNewGame: { _ in }, onLearn: { _ in })
 }

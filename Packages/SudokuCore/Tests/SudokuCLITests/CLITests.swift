@@ -524,3 +524,174 @@ struct ClockTests {
     #expect(firstLine == "    Medium · 2:05")
   }
 }
+
+struct LearnLaunchTests {
+  @Test func learnsWithAnOptionalSeed() {
+    #expect(Launch(arguments: ["learn"]) == .learn(seed: nil))
+    #expect(Launch(arguments: ["learn", "--seed", "7"]) == .learn(seed: 7))
+  }
+
+  @Test func rejectsAnythingElse() {
+    #expect(Launch(arguments: ["learn", "--seed"]) == nil)
+    #expect(Launch(arguments: ["learn", "--seed", "x"]) == nil)
+    #expect(Launch(arguments: ["learn", "--level", "easy"]) == nil)
+    #expect(Launch.usage.contains("sudoku learn"))
+  }
+}
+
+struct ClassroomTests {
+  /// A classroom on the seeded lesson, with one exercise to practise on.
+  static func classroom(seed: UInt64 = 5) -> Classroom {
+    var rng = SeededGenerator(seed: seed)
+
+    return Classroom(lesson: Lesson.nakedSingle.start(practice: 1, using: &rng))
+  }
+
+  /// The classroom moved to its first exercise, which points at a cell.
+  static func atTheGuidedExercise() throws -> (Classroom, NakedSingle) {
+    var classroom = classroom()
+    _ = classroom.handle("")
+    _ = classroom.handle("next")
+
+    guard case .exercise(let exercise) = classroom.lesson.current else {
+      throw LessonError.nothingToAnswer
+    }
+
+    return (classroom, try #require(exercise.solutions.first))
+  }
+
+  @Test func showsTheExplanationFirst() {
+    let classroom = Self.classroom()
+
+    #expect(classroom.screen.hasPrefix("Naked Single · step 1 of 4"))
+    #expect(classroom.screen.contains(Lesson.nakedSingle.explanation[0]))
+    #expect(classroom.screen.hasSuffix("Press Enter to go on."))
+    #expect(classroom.isOver == false)
+  }
+
+  @Test func anEmptyLineOrNextMovesOn() {
+    var classroom = Self.classroom()
+
+    #expect(classroom.handle("  ") == nil)
+    #expect(classroom.screen.hasPrefix("Naked Single · step 2 of 4"))
+
+    #expect(classroom.handle("Next") == nil)
+    #expect(classroom.screen.hasPrefix("Naked Single · step 3 of 4"))
+  }
+
+  @Test func theExampleShowsItsBoardWithTheCellMarked() {
+    var classroom = Self.classroom()
+    _ = classroom.handle("")
+
+    guard case .example(let example) = classroom.lesson.current else {
+      Issue.record("The second step should be an example")
+      return
+    }
+
+    #expect(classroom.screen.contains("+---------+---------+---------+"))
+    #expect(classroom.screen.contains(">·<"))
+    #expect(classroom.screen.contains(example.text))
+    #expect(classroom.screen.contains("Easy") == false)  // a lesson has no level
+  }
+
+  @Test func readingStepsHaveNothingToAnswer() {
+    var classroom = Self.classroom()
+
+    #expect(classroom.handle("r1c1 5") == "There is nothing to answer here. Press Enter to go on.")
+  }
+
+  @Test func anExerciseWaitsForItsAnswer() throws {
+    var (classroom, _) = try Self.atTheGuidedExercise()
+
+    #expect(classroom.screen.contains("which one is left?"))
+    #expect(classroom.handle("") == "Solve the exercise first: place a digit, like \"r3c5 7\".")
+    #expect(classroom.screen.hasPrefix("Naked Single · step 3 of 4"))
+  }
+
+  @Test func aDigitAloneAnswersTheCellPointedAt() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    let wrong = try #require(Digit.all.first { $0 != single.digit })
+
+    #expect(classroom.handle("\(wrong)")?.hasSuffix("Count again.") == true)
+    #expect(classroom.lesson.mistakes == 1)
+
+    #expect(classroom.handle("\(single.digit)") == "Right! \(single.reasoning)")
+    #expect(classroom.screen.contains(">\(single.digit)<"))
+    #expect(classroom.screen.hasSuffix("Press Enter to go on."))
+  }
+
+  @Test func aSolvedExerciseTakesNoMoreAnswers() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    _ = classroom.handle("\(single.position) \(single.digit)")
+
+    #expect(
+      classroom.handle("\(single.digit)")
+        == "There is nothing to answer here. Press Enter to go on.")
+  }
+
+  @Test func aFreeExerciseNeedsTheCellNamed() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    _ = classroom.handle("\(single.digit)")
+    _ = classroom.handle("")
+
+    guard case .exercise(let exercise) = classroom.lesson.current else {
+      Issue.record("The last step should be an exercise")
+      return
+    }
+
+    let found = try #require(exercise.solutions.first)
+
+    #expect(classroom.screen.contains("Find a cell with a single candidate left"))
+    #expect(classroom.handle("\(found.digit)") == "Name the cell too, like \"r3c5 7\".")
+    #expect(classroom.handle("\(found.position) \(found.digit)")?.hasPrefix("Right!") == true)
+  }
+
+  @Test func endsWithTheScore() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    let wrong = try #require(Digit.all.first { $0 != single.digit })
+    _ = classroom.handle("\(wrong)")
+    _ = classroom.handle("\(single.digit)")
+    _ = classroom.handle("")
+
+    guard case .exercise(let exercise) = classroom.lesson.current else {
+      Issue.record("The last step should be an exercise")
+      return
+    }
+
+    let found = try #require(exercise.solutions.first)
+    _ = classroom.handle("\(found.position) \(found.digit)")
+    _ = classroom.handle("")
+
+    #expect(classroom.isOver)
+    #expect(classroom.screen == "Lesson complete: Naked Single, with 1 mistake. Well done.")
+    #expect(classroom.handle("") == "The lesson is complete.")
+    #expect(classroom.handle("r1c1 5") == "The lesson is complete.")
+  }
+
+  @Test func countsMistakesInThePlural() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    _ = classroom.handle("\(single.digit)")
+    _ = classroom.handle("")
+
+    guard case .exercise(let exercise) = classroom.lesson.current else {
+      Issue.record("The last step should be an exercise")
+      return
+    }
+
+    let found = try #require(exercise.solutions.first)
+    _ = classroom.handle("\(found.position) \(found.digit)")
+    _ = classroom.handle("")
+
+    #expect(classroom.screen == "Lesson complete: Naked Single, with 0 mistakes. Well done.")
+  }
+
+  @Test func helpsAndRejectsWhatItDoesntKnow() {
+    var classroom = Self.classroom()
+
+    #expect(classroom.handle("help") == Classroom.help)
+    #expect(
+      classroom.handle("r1c1") == "Didn't get that. Type \"help\" for what you can do in a lesson.")
+    #expect(classroom.handle("hello")?.hasPrefix("Didn't get that.") == true)
+    #expect(classroom.screen.hasPrefix("Naked Single · step 1 of 4"))
+  }
+}

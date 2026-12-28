@@ -12,6 +12,10 @@ enum Launch: Equatable {
   /// `sudoku bench [--count N]`: time the generator, `N` puzzles per level.
   case bench(count: Int)
 
+  /// `sudoku learn [--seed N]`: follow the lesson on naked singles. The same seed gives
+  /// the same boards.
+  case learn(seed: UInt64?)
+
   /// How to call the CLI, shown when the arguments don't make sense.
   static let usage = """
     Usage:
@@ -19,6 +23,7 @@ enum Launch: Equatable {
       sudoku [--level L] [--seed N]   start a new game, replacing the saved one: easy
                                       (default), medium or hard; the same seed gives
                                       the same puzzle
+      sudoku learn [--seed N]         learn a solving technique: the naked single
       sudoku bench [--count N]        time the generator, N puzzles per level
                                       (default 20)
     """
@@ -29,6 +34,10 @@ enum Launch: Equatable {
   init?(arguments: [String]) {
     if arguments.first == "bench" {
       guard let launch = Self.bench(Array(arguments.dropFirst())) else { return nil }
+
+      self = launch
+    } else if arguments.first == "learn" {
+      guard let launch = Self.learn(Array(arguments.dropFirst())) else { return nil }
 
       self = launch
     } else if arguments.isEmpty {
@@ -49,6 +58,21 @@ enum Launch: Equatable {
       guard let count = Int(options[1]), count > 0 else { return nil }
 
       return .bench(count: count)
+
+    default:
+      return nil
+    }
+  }
+
+  private static func learn(_ options: [String]) -> Launch? {
+    switch options.count {
+    case 0:
+      return .learn(seed: nil)
+
+    case 2 where options[0] == "--seed":
+      guard let seed = UInt64(options[1]) else { return nil }
+
+      return .learn(seed: seed)
 
     default:
       return nil

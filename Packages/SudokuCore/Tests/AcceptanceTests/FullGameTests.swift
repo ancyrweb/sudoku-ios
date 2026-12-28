@@ -350,6 +350,58 @@ struct FullGameTests {
     #expect(game.elapsed == .seconds(75))
   }
 
+  @Test("Learning a technique")
+  func learnsTheNakedSingle() throws {
+    var rng = SeededGenerator(seed: 18)
+
+    // S18 — a lesson explains the technique in words first...
+    let lesson = try #require(Lesson.all.first { $0.technique == .nakedSingle })
+    var session = lesson.start(practice: 2, using: &rng)
+
+    #expect(session.current == .explanation(lesson.explanation))
+    try session.advance()
+
+    // ...then shows it on a board: one cell, and why only one digit fits.
+    guard case .example(let example) = session.current else {
+      Issue.record("An example should follow the explanation")
+      return
+    }
+
+    #expect(example.board.candidates(at: example.single.position) == [example.single.digit])
+    #expect(example.text.contains(example.single.position.description))
+    try session.advance()
+
+    // Then it is the player's turn, first on a cell that is pointed out. A wrong answer
+    // is explained, counted, and can be tried again; the lesson waits for the right one.
+    guard case .exercise(let guided) = session.current, let target = guided.target else {
+      Issue.record("A guided exercise should follow the example")
+      return
+    }
+
+    let answer = try #require(guided.solutions.first)
+    let wrong = try #require(Digit.all.first { $0 != answer.digit })
+
+    #expect(try session.answer(wrong, at: target).isCorrect == false)
+    #expect(session.mistakes == 1)
+    #expect(throws: LessonError.exerciseNotSolved) { try session.advance() }
+
+    #expect(try session.answer(answer.digit, at: target) == .correct(answer))
+    try session.advance()
+
+    // The last exercises leave the player to find the cell: any naked single is right.
+    while case .exercise(let exercise) = session.current {
+      let found = try #require(exercise.solutions.last)
+
+      #expect(exercise.target == nil)
+      #expect(try session.answer(found.digit, at: found.position).isCorrect)
+      try session.advance()
+    }
+
+    #expect(session.isComplete)
+    #expect(session.completedSteps == 5)
+    #expect(session.mistakes == 1)
+  }
+
   @Test("Levels that match the reasoning a puzzle needs")
   func levelsMatchTheReasoning() async throws {
     let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")

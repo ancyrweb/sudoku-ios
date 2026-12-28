@@ -118,6 +118,11 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - An "about" page, reached from the home screen, shows the app's name, version and
   author.
 
+### 1.14 Lessons
+- From the home screen I can follow a lesson on a solving technique: an explanation,
+  an example on a board, then exercises that tell me why my answer is right or wrong.
+- The first lesson is the naked single. Other techniques can follow the same pattern.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)

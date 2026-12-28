@@ -296,6 +296,34 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S18 — Learn a solving technique  ·  L
+
+> As a player, I want the game to teach me a solving technique and let me practise it,
+> so that I get better at solving puzzles by logic.
+
+**Acceptance criteria**
+- The player can follow a lesson on a technique at any time, without touching their
+  saved game. The first lesson teaches the **naked single**: a cell whose row, column
+  and box already hold eight different digits, so only one digit can go there.
+- A lesson goes step by step: it explains the technique in words, then shows it on a
+  board (which cell, and which digits its row, column and box rule out), then gives
+  the player exercises.
+- In an exercise the player places the digit of a naked single. The first exercise
+  points at the cell; in the next ones the player finds a cell themselves, and any
+  naked single on the board is a right answer.
+- Every answer gets a reply that says why:
+  - right: which digits the cell sees in its row, column and box
+  - the cell already holds a digit
+  - the cell still has several candidates, and which
+  - the digit is already in the cell's row, column or box, and where
+  - the exercise is about another cell
+- A wrong answer can be tried again and counts as a mistake. The player can't move on
+  from an exercise until it is solved.
+- The lesson ends after the last exercise and tells the player how many mistakes they
+  made. Boards are different each time the lesson is followed.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -338,3 +366,11 @@ These are technical guidelines, not part of the stories themselves.
 - **S16, S17:** the welcome and the "about" belong to the app. The CLI still goes
   straight to the game, and its usage text plays the part of the welcome. The game
   layer is unchanged, so the acceptance test has no step for these stories.
+- **S18:** a lesson's words and the judging of answers live in the game layer
+  (`Lesson`, `Exercise`, `LessonSession`), so they are tested and every front end
+  teaches the same thing. The engine explains a step (`NakedSingle`); front ends only
+  show the current step and pass on answers.
+- **S18:** an exercise board is drawn from a valid solution but needn't have a single
+  solution: it is a position to look at, not a puzzle to finish.
+- **S18:** progress in a lesson isn't kept between sessions, and finishing a lesson
+  isn't recorded.

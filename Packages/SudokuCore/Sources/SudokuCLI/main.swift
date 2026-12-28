@@ -2,8 +2,8 @@ import SudokuEngine
 import SudokuGame
 import SudokuStorage
 
-// Terminal front end. Only I/O lives here; the logic is in Launch, Session, Command,
-// BoardText and Bench, and in SavedGames for resuming.
+// Terminal front end. Only I/O lives here; the logic is in Launch, Session, Classroom,
+// Command, BoardText and Bench, and in SavedGames for resuming.
 
 let saved = SavedGames(store: FileGameStore.applicationSupport(fileName: "cli-game.json"))
 
@@ -68,6 +68,28 @@ func play(_ game: Game, using rng: some RandomNumberGenerator) {
   play(&session)
 }
 
+func learn(_ classroom: inout Classroom) {
+  print(Classroom.help)
+
+  while classroom.isOver == false {
+    print()
+    print(classroom.screen)
+    print("> ", terminator: "")
+
+    guard let line = readLine() else { return }
+
+    if Command(parsing: line) == .quit { return }
+
+    if let message = classroom.handle(line) {
+      print()
+      print(message)
+    }
+  }
+
+  print()
+  print(classroom.screen)
+}
+
 switch Launch(arguments: Array(CommandLine.arguments.dropFirst())) {
 case .resume:
   play(await saved.resume(), using: SystemRandomNumberGenerator())
@@ -79,6 +101,16 @@ case .play(let difficulty, let seed?):
 case .play(let difficulty, nil):
   var rng = SystemRandomNumberGenerator()
   play(.generate(difficulty, using: &rng), using: rng)
+
+case .learn(let seed?):
+  var rng = SeededGenerator(seed: seed)
+  var classroom = Classroom(lesson: Lesson.nakedSingle.start(using: &rng))
+  learn(&classroom)
+
+case .learn(nil):
+  var rng = SystemRandomNumberGenerator()
+  var classroom = Classroom(lesson: Lesson.nakedSingle.start(using: &rng))
+  learn(&classroom)
 
 case .bench(let count):
   var rng = SystemRandomNumberGenerator()

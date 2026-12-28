@@ -12,11 +12,19 @@ struct ContentView: View {
   @State private var isPlaying = false
   @State private var isPreparing = false
 
+  /// The lesson the player is following, if any.
+  ///
+  /// It isn't kept between launches.
+  @State private var lesson: LessonSession?
+
   private let saved = SavedGames(store: FileGameStore.applicationSupport())
 
   var body: some View {
     Group {
-      if isPlaying, let game = Binding($game) {
+      if let lesson {
+        LessonScreen(lesson: lesson, onDone: { self.lesson = nil })
+          .transition(.opacity)
+      } else if isPlaying, let game = Binding($game) {
         GameScreen(
           game: game,
           isPreparing: isPreparing,
@@ -29,12 +37,14 @@ struct ContentView: View {
           saved: game,
           isPreparing: isPreparing,
           onContinue: { isPlaying = true },
-          onNewGame: startNewGame
+          onNewGame: startNewGame,
+          onLearn: startLesson
         )
         .transition(.opacity)
       }
     }
     .animation(.easeInOut(duration: 0.25), value: isPlaying)
+    .animation(.easeInOut(duration: 0.25), value: lesson == nil)
     .task {
       // The saved game, if any: the home screen offers to continue it.
       if game == nil { game = saved.load() }
@@ -43,6 +53,13 @@ struct ContentView: View {
       // After every change, so nothing is lost even if the system closes the app.
       if let game { try? saved.save(game) }
     }
+  }
+
+  /// Opens `lesson` on freshly drawn boards.
+  private func startLesson(_ lesson: Lesson) {
+    var rng = SystemRandomNumberGenerator()
+
+    self.lesson = lesson.start(using: &rng)
   }
 
   /// Replaces the current game with a new one at `difficulty`, and shows it.
