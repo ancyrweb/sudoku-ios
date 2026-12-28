@@ -4,7 +4,7 @@ import SudokuEngine
 ///
 /// A value type with no knowledge of any interface. Front ends read its state and
 /// send it commands.
-public struct Game: Hashable, Sendable {
+public struct Game: Hashable, Codable, Sendable {
   /// The puzzle as it was given.
   ///
   /// Its digits are the givens.
@@ -133,4 +133,30 @@ extension Game {
       """)!,
     difficulty: .medium
   )
+}
+
+extension Game {
+  private enum CodingKeys: String, CodingKey {
+    case puzzle
+    case difficulty
+    case entries
+  }
+
+  /// Decodes a saved game, rejecting one where the player's digits sit on givens.
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let puzzle = try container.decode(Grid.self, forKey: .puzzle)
+    let entries = try container.decode(Grid.self, forKey: .entries)
+
+    let clashes = Position.all.contains { puzzle[$0] != nil && entries[$0] != nil }
+
+    guard clashes == false else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .entries, in: container, debugDescription: "A placed digit sits on a given.")
+    }
+
+    self.puzzle = puzzle
+    self.difficulty = try container.decode(Difficulty.self, forKey: .difficulty)
+    self.entries = entries
+  }
 }

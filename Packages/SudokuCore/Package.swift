@@ -21,6 +21,8 @@ let package = Package(
     .library(name: "SudokuEngine", targets: ["SudokuEngine"]),
     // Game session: what a player can do with a puzzle. Depends only on the engine.
     .library(name: "SudokuGame", targets: ["SudokuGame"]),
+    // Storage adapters for the game layer's ports (files on this device).
+    .library(name: "SudokuStorage", targets: ["SudokuStorage"]),
     // Terminal front end: `swift run sudoku`. Proves the game needs no UI code.
     .executable(name: "sudoku", targets: ["SudokuCLI"]),
   ],
@@ -28,8 +30,11 @@ let package = Package(
     .target(name: "SudokuEngine", swiftSettings: strictSettings),
     .target(
       name: "SudokuGame", dependencies: ["SudokuEngine"], swiftSettings: strictSettings),
+    .target(
+      name: "SudokuStorage", dependencies: ["SudokuGame"], swiftSettings: strictSettings),
     .executableTarget(
-      name: "SudokuCLI", dependencies: ["SudokuEngine", "SudokuGame"], swiftSettings: strictSettings
+      name: "SudokuCLI", dependencies: ["SudokuEngine", "SudokuGame", "SudokuStorage"],
+      swiftSettings: strictSettings
     ),
     .testTarget(
       name: "SudokuEngineTests", dependencies: ["SudokuEngine"], swiftSettings: strictSettings),
@@ -37,8 +42,10 @@ let package = Package(
       name: "SudokuGameTests", dependencies: ["SudokuGame"], swiftSettings: strictSettings),
     // Plays whole games through the public API only (no @testable), like a front end.
     .testTarget(
-      name: "AcceptanceTests", dependencies: ["SudokuEngine", "SudokuGame"],
+      name: "AcceptanceTests", dependencies: ["SudokuEngine", "SudokuGame", "SudokuStorage"],
       swiftSettings: strictSettings),
+    .testTarget(
+      name: "SudokuStorageTests", dependencies: ["SudokuStorage"], swiftSettings: strictSettings),
     .testTarget(
       name: "SudokuCLITests", dependencies: ["SudokuCLI"], swiftSettings: strictSettings),
   ]

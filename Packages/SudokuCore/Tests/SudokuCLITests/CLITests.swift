@@ -155,8 +155,8 @@ struct BoardTextTests {
 }
 
 struct LaunchTests {
-  @Test func playsByDefaultOrWithASeed() {
-    #expect(Launch(arguments: []) == .play(.easy, seed: nil))
+  @Test func resumesByDefaultAndStartsNewWithOptions() {
+    #expect(Launch(arguments: []) == .resume)
     #expect(Launch(arguments: ["--seed", "42"]) == .play(.easy, seed: 42))
     #expect(Launch(arguments: ["--level", "hard"]) == .play(.hard, seed: nil))
     #expect(Launch(arguments: ["--seed", "7", "--level", "medium"]) == .play(.medium, seed: 7))

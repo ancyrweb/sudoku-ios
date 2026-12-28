@@ -1,11 +1,23 @@
 import SudokuEngine
 import SudokuGame
+import SudokuStorage
 
 // Terminal front end. Only I/O lives here; the logic is in Launch, Session, Command,
-// BoardText and Bench.
+// BoardText and Bench, and in SavedGames for resuming.
+
+let saved = SavedGames(store: FileGameStore.applicationSupport(fileName: "cli-game.json"))
+
+func save(_ game: Game) {
+  do {
+    try saved.save(game)
+  } catch {
+    print("Couldn't save the game: \(error.localizedDescription)")
+  }
+}
 
 func play(_ session: inout Session) {
   print(Session.help)
+  save(session.game)
 
   while true {
     print()
@@ -35,12 +47,14 @@ func play(_ session: inout Session) {
     if let message = session.handle(command) {
       print(message)
     }
+
+    save(session.game)
   }
 }
 
-func play(_ difficulty: Difficulty, using rng: some RandomNumberGenerator) {
+func play(_ game: Game, using rng: some RandomNumberGenerator) {
   var rng = rng
-  var session = Session(game: .generate(difficulty, using: &rng)) { difficulty in
+  var session = Session(game: game) { difficulty in
     .generate(difficulty, using: &rng)
   }
 
@@ -48,11 +62,16 @@ func play(_ difficulty: Difficulty, using rng: some RandomNumberGenerator) {
 }
 
 switch Launch(arguments: Array(CommandLine.arguments.dropFirst())) {
+case .resume:
+  play(await saved.resume(), using: SystemRandomNumberGenerator())
+
 case .play(let difficulty, let seed?):
-  play(difficulty, using: SeededGenerator(seed: seed))
+  var rng = SeededGenerator(seed: seed)
+  play(.generate(difficulty, using: &rng), using: rng)
 
 case .play(let difficulty, nil):
-  play(difficulty, using: SystemRandomNumberGenerator())
+  var rng = SystemRandomNumberGenerator()
+  play(.generate(difficulty, using: &rng), using: rng)
 
 case .bench(let count):
   var rng = SystemRandomNumberGenerator()

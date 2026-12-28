@@ -65,3 +65,29 @@ extension Grid: CustomStringConvertible {
     }.joined(separator: "\n")
   }
 }
+
+extension Grid {
+  /// The 81 cells on one line, `.` for empty cells, like `53..7....6..195...`.
+  public var compactDescription: String {
+    String(cells.map { $0.map { Character($0.description) } ?? "." })
+  }
+
+  /// Encoded as its ``compactDescription``: short, and readable in a saved file.
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(compactDescription)
+  }
+
+  /// Decodes a grid written as text, rejecting anything ``init(_:)`` rejects.
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    let text = try container.decode(String.self)
+
+    guard let grid = Grid(text) else {
+      throw DecodingError.dataCorruptedError(
+        in: container, debugDescription: "Not a grid of 81 cells: \(text)")
+    }
+
+    self = grid
+  }
+}

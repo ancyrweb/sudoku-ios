@@ -2,8 +2,11 @@ import SudokuGame
 
 /// What the CLI was asked to do, from its command-line arguments.
 enum Launch: Equatable {
-  /// `sudoku [--level L] [--seed N]`: play a generated puzzle, Easy unless told
-  /// otherwise. The same seed gives the same puzzle.
+  /// `sudoku`: pick up the saved game, or start an Easy one if there is none.
+  case resume
+
+  /// `sudoku --level L [--seed N]` or `sudoku --seed N`: start a new game (Easy unless
+  /// told otherwise), replacing the saved one. The same seed gives the same puzzle.
   case play(Difficulty, seed: UInt64?)
 
   /// `sudoku bench [--count N]`: time the generator, `N` puzzles per level.
@@ -12,8 +15,10 @@ enum Launch: Equatable {
   /// How to call the CLI, shown when the arguments don't make sense.
   static let usage = """
     Usage:
-      sudoku [--level L] [--seed N]   play a generated puzzle: easy (default), medium
-                                      or hard; the same seed gives the same puzzle
+      sudoku                          resume the saved game, or start an easy one
+      sudoku [--level L] [--seed N]   start a new game, replacing the saved one: easy
+                                      (default), medium or hard; the same seed gives
+                                      the same puzzle
       sudoku bench [--count N]        time the generator, N puzzles per level
                                       (default 20)
     """
@@ -26,6 +31,8 @@ enum Launch: Equatable {
       guard let launch = Self.bench(Array(arguments.dropFirst())) else { return nil }
 
       self = launch
+    } else if arguments.isEmpty {
+      self = .resume
     } else {
       guard let launch = Self.play(arguments) else { return nil }
 

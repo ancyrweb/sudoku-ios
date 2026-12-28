@@ -2,8 +2,10 @@
 // game layer, with no front end and no `@testable`. Each step names the story whose
 // acceptance criteria it demonstrates (see STORIES.md).
 
+import Foundation
 import SudokuEngine
 import SudokuGame
+import SudokuStorage
 import Testing
 
 @Suite("Playing a full game")
@@ -135,5 +137,39 @@ struct FullGameTests {
 
     #expect(easy.isSolved)
     #expect(easy.isInProgress == false)
+  }
+
+  @Test("Coming back to a game, across sessions, with a save on this device")
+  func picksUpWhereItWasLeft() async throws {
+    let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")
+
+    // S7 — the very first time, there is nothing to resume: an Easy game starts.
+    var game = await SavedGames(store: FileGameStore(url: file)).resume()
+
+    #expect(game.difficulty == .easy)
+    #expect(game.isInProgress == false)
+
+    // Progress is kept after every change, without the player ever saving.
+    let cells = Position.all.filter { game.cell(at: $0) == .empty }.prefix(3)
+
+    for cell in cells {
+      try game.place(Digit(1)!, at: cell)
+      try SavedGames(store: FileGameStore(url: file)).save(game)
+    }
+
+    // The app is closed; coming back later, the game is exactly as it was.
+    let resumed = await SavedGames(store: FileGameStore(url: file)).resume()
+
+    #expect(resumed == game)
+    #expect(resumed.isInProgress)
+
+    // A save that can't be read is dropped, and a new Easy game starts instead.
+    try Data("not a game".utf8).write(to: file)
+
+    let fresh = await SavedGames(store: FileGameStore(url: file)).resume()
+
+    #expect(fresh.difficulty == .easy)
+    #expect(fresh.isInProgress == false)
+    #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) == false)
   }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import SudokuEngine
@@ -52,5 +53,26 @@ struct GridTests {
 
     grid[position] = nil
     #expect(grid == Grid())
+  }
+}
+
+struct GridCodingTests {
+  @Test func encodesAsOneLineOfText() throws {
+    let data = try JSONEncoder().encode(Sample.puzzle)
+
+    #expect(String(decoding: data, as: UTF8.self) == "\"\(Sample.puzzle.compactDescription)\"")
+    #expect(Sample.puzzle.compactDescription.hasPrefix("53..7....6..195..."))
+  }
+
+  @Test func roundTrips() throws {
+    let data = try JSONEncoder().encode(Sample.puzzle)
+
+    #expect(try JSONDecoder().decode(Grid.self, from: data) == Sample.puzzle)
+  }
+
+  @Test func rejectsTextThatIsNotAGrid() {
+    let data = Data("\"53..7\"".utf8)
+
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(Grid.self, from: data) }
   }
 }

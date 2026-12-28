@@ -1,10 +1,13 @@
 import SudokuGame
+import SudokuStorage
 import SwiftUI
 
-/// The root view: owns the current game and prepares new puzzles.
+/// The root view: owns the current game, keeps it saved, and prepares new puzzles.
 struct ContentView: View {
   @State private var game: Game?
   @State private var isPreparing = false
+
+  private let saved = SavedGames(store: FileGameStore.applicationSupport())
 
   var body: some View {
     Group {
@@ -15,8 +18,12 @@ struct ContentView: View {
       }
     }
     .task {
-      // The very first game is Easy.
-      if game == nil { game = await Game.generate(.easy) }
+      // The saved game, or a new Easy one the very first time.
+      if game == nil { game = await saved.resume() }
+    }
+    .onChange(of: game) { _, game in
+      // After every change, so nothing is lost even if the system closes the app.
+      if let game { try? saved.save(game) }
     }
   }
 

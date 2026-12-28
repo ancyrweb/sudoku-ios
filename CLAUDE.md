@@ -9,7 +9,10 @@ Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
   - `SudokuEngine`: pure domain (Digit, Position, Grid, rules, solver, generator).
     No I/O, deterministic (inject randomness).
   - `SudokuGame`: the game session (`Game`): commands, queries, state. Depends only
-    on `SudokuEngine`. Ports (protocols) for anything external, like persistence.
+    on `SudokuEngine`. Ports (protocols) for anything external, like persistence
+    (`GameStore`), with the rules around them (`SavedGames`).
+  - `SudokuStorage`: adapters for those ports (`FileGameStore`). The only code that
+    touches the disk.
 - `Sudoku/`: the iPad app (SwiftUI), a thin front end. It translates input into `Game`
   commands and renders state. No game rules here.
 - `SudokuCLI` (in the package, product `sudoku`): terminal front end. Parsing
@@ -37,7 +40,7 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 # Engine and game tests (on the Mac, no simulator), with warnings as errors
 (cd Packages/SudokuCore && swift test -Xswiftc -warnings-as-errors)
 
-# Play in the terminal (--seed N replays the same puzzle)
+# Play in the terminal: resumes the saved game; --level L / --seed N start a new one
 (cd Packages/SudokuCore && swift run sudoku)
 
 # Time the generator, in release like on the device
