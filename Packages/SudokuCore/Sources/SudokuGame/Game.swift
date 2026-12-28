@@ -10,12 +10,16 @@ public struct Game: Hashable, Sendable {
   /// Its digits are the givens.
   public let puzzle: Grid
 
+  /// The level the game was started at.
+  public let difficulty: Difficulty
+
   /// The digits placed by the player, only in cells that aren't givens.
   private var entries: Grid
 
   /// Starts a game on `puzzle`, with no digits placed yet.
-  public init(puzzle: Grid) {
+  public init(puzzle: Grid, difficulty: Difficulty) {
     self.puzzle = puzzle
+    self.difficulty = difficulty
     self.entries = Grid()
   }
 
@@ -42,6 +46,15 @@ public struct Game: Hashable, Sendable {
   ///
   /// A solved game is over: it refuses every further move.
   public var isSolved: Bool { board.isSolved }
+
+  /// Whether the player has work they would lose by starting over.
+  ///
+  /// True when at least one of the player's digits is on the board and the puzzle isn't
+  /// solved. An untouched game (or one whose digits were all cleared) and a solved game
+  /// can be replaced without asking.
+  public var isInProgress: Bool {
+    entries.filledCount > 0 && isSolved == false
+  }
 
   /// Places `digit` at `position`, replacing any digit the player put there before.
   ///
@@ -81,17 +94,16 @@ public enum MoveError: Error, Hashable, Sendable {
 }
 
 extension Game {
-  /// How many givens a new game starts with, until difficulty levels arrive (S6).
-  public static let standardGivens = 36
-
-  /// Starts a game on a newly generated puzzle with a single solution.
+  /// Starts a game at `difficulty` on a newly generated puzzle with a single solution.
   ///
   /// Pass a ``SeededGenerator`` to get the same puzzle every time.
   public static func generate(
-    givens: Int = standardGivens,
+    _ difficulty: Difficulty,
     using rng: inout some RandomNumberGenerator
   ) -> Game {
-    Game(puzzle: Generator.generate(givens: givens, using: &rng).puzzle)
+    let generated = Generator.generate(givens: difficulty.givens, using: &rng)
+
+    return Game(puzzle: generated.puzzle, difficulty: difficulty)
   }
 
   /// Starts a game on a newly generated puzzle, without blocking the caller.
@@ -99,13 +111,13 @@ extension Game {
   /// Generation runs on the concurrent pool, so a front end's main thread stays
   /// responsive while the puzzle is prepared.
   @concurrent
-  public static func generate(givens: Int = standardGivens) async -> Game {
+  public static func generate(_ difficulty: Difficulty) async -> Game {
     var rng = SystemRandomNumberGenerator()
 
-    return generate(givens: givens, using: &rng)
+    return generate(difficulty, using: &rng)
   }
 
-  /// A fixed puzzle with a known solution, for tests and examples.
+  /// A fixed puzzle with a known solution, for tests and examples, labelled Medium.
   public static let sample = Game(
     puzzle: Grid(
       """
@@ -118,5 +130,7 @@ extension Game {
       .6....28.
       ...419..5
       ....8..79
-      """)!)
+      """)!,
+    difficulty: .medium
+  )
 }

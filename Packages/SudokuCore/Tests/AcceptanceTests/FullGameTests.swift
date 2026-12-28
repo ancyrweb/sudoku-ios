@@ -83,8 +83,8 @@ struct FullGameTests {
   @Test("A fresh puzzle every time, each with a single solution, played to the end")
   func playsAGeneratedPuzzleToTheEnd() async throws {
     // S5 — a new game is a newly generated puzzle, different from the last one.
-    var game = await Game.generate()
-    let previous = await Game.generate()
+    var game = await Game.generate(.medium)
+    let previous = await Game.generate(.medium)
 
     #expect(game.puzzle != previous.puzzle)
     #expect(game.board == game.puzzle)  // nothing placed yet
@@ -101,5 +101,39 @@ struct FullGameTests {
     }
 
     #expect(game.isSolved)
+  }
+
+  @Test("Choosing a level, and starting over only when nothing would be lost")
+  func choosesALevelAndStartsOver() async throws {
+    // S6 — each level starts with its own number of givens, fewer when harder,
+    // and the game always tells which level it is.
+    var easy = await Game.generate(.easy)
+    let medium = await Game.generate(.medium)
+    let hard = await Game.generate(.hard)
+
+    #expect(easy.difficulty == .easy)
+    #expect(medium.difficulty == .medium)
+    #expect(hard.difficulty == .hard)
+    #expect(easy.puzzle.filledCount > medium.puzzle.filledCount)
+    #expect(medium.puzzle.filledCount > hard.puzzle.filledCount)
+
+    // An untouched game can be replaced without asking.
+    #expect(easy.isInProgress == false)
+
+    // Once the player has placed a digit, replacing it needs their confirmation...
+    let cell = try #require(Position.all.first { easy.cell(at: $0) == .empty })
+    try easy.place(Digit(1)!, at: cell)
+
+    #expect(easy.isInProgress)
+
+    // ...and a solved game is over, so it can be replaced freely again.
+    let solution = try #require(Solver.solve(easy.puzzle))
+
+    for position in Position.all where easy.cell(at: position).isGiven == false {
+      try easy.place(solution[position]!, at: position)
+    }
+
+    #expect(easy.isSolved)
+    #expect(easy.isInProgress == false)
   }
 }

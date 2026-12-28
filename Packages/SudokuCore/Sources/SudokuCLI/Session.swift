@@ -1,7 +1,8 @@
 import SudokuEngine
 import SudokuGame
 
-/// A game played from the terminal: the game itself plus the CLI's own state (the focus).
+/// A game played from the terminal: the game itself plus the CLI's own state (the focus
+/// and a pending question).
 ///
 /// Kept free of I/O so it can be tested: `main.swift` reads lines and prints what this
 /// returns.
@@ -14,14 +15,28 @@ struct Session {
   /// UI state, so it lives here and not in ``Game``.
   private(set) var focus: Position?
 
-  init(game: Game) {
+  /// The level of a new game waiting for the player to confirm losing the current one.
+  private(set) var pendingNewGame: Difficulty?
+
+  /// Makes the puzzle for a new game.
+  ///
+  /// Injected so tests can use a seeded generator.
+  private let makeGame: (Difficulty) -> Game
+
+  init(game: Game, makeGame: @escaping (Difficulty) -> Game) {
     self.game = game
+    self.makeGame = makeGame
   }
 
   /// Applies `command` and returns a message for the player, if there is one to show.
   ///
-  /// ``Command/quit`` is handled by the caller.
+  /// ``Command/quit`` is handled by the caller. While a new game waits for confirmation,
+  /// any command other than an answer backs out of it, then runs as usual.
   mutating func handle(_ command: Command) -> String? {
+    if case .confirm(let answer) = command { return confirm(answer) }
+
+    pendingNewGame = nil
+
     switch command {
     case .focus(let position):
       focus = position
@@ -37,12 +52,40 @@ struct Session {
         try game.clear(at: target)
       }
 
+    case .newGame(let difficulty):
+      return newGame(difficulty ?? game.difficulty)
+
     case .help:
       return Self.help
 
-    case .quit:
+    case .confirm, .quit:
       return nil
     }
+  }
+
+  /// Starts a new game at `difficulty`, or asks first if that would lose progress.
+  private mutating func newGame(_ difficulty: Difficulty) -> String {
+    guard game.isInProgress == false else {
+      pendingNewGame = difficulty
+      return "Your current puzzle will be lost. Start a new \(difficulty.name) game? (yes/no)"
+    }
+
+    return start(difficulty)
+  }
+
+  private mutating func confirm(_ answer: Bool) -> String {
+    guard let difficulty = pendingNewGame else { return "There is nothing to confirm." }
+
+    pendingNewGame = nil
+
+    return answer ? start(difficulty) : "Keeping the current game."
+  }
+
+  private mutating func start(_ difficulty: Difficulty) -> String {
+    game = makeGame(difficulty)
+    focus = nil
+
+    return "New \(difficulty.name) game."
   }
 
   /// Runs `move` on `position`, or on the focused cell when `position` is `nil`.
@@ -64,7 +107,7 @@ struct Session {
     } catch {
       switch error {
       case .cellIsGiven: return "\(target) is part of the puzzle and can't be changed."
-      case .gameIsOver: return "The puzzle is solved: the game is over."
+      case .gameIsOver: return "The puzzle is solved: the game is over. Type \"new\" to play again."
       }
     }
   }
@@ -77,6 +120,7 @@ struct Session {
       7         place 7 in the focused cell
       r3c5 x    clear r3c5 (also 0 or .)
       x         clear the focused cell
+      new hard  start a new game: easy, medium or hard ("new" keeps the level)
       help      show this help
       quit      leave the game
     Your digits are shown in [brackets]. Arrows mark the focused cell's row and column.

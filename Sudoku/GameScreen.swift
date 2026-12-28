@@ -2,10 +2,20 @@ import SudokuEngine
 import SudokuGame
 import SwiftUI
 
-/// The game screen: the board and the number pad.
+/// The game screen: the level and new-game menu, the board and the number pad.
 struct GameScreen: View {
   @Binding var game: Game
+
+  /// Whether a new puzzle is being generated.
+  let isPreparing: Bool
+
+  /// Starts a new game at the given level, without asking: this screen asks first.
+  let onNewGame: (Difficulty) -> Void
+
   @State private var focus: Position?
+
+  /// The level of a new game waiting for the player to confirm losing the current one.
+  @State private var pendingNewGame: Difficulty?
 
   var body: some View {
     GeometryReader { proxy in
@@ -15,32 +25,88 @@ struct GameScreen: View {
         ? AnyLayout(HStackLayout(spacing: 40))
         : AnyLayout(VStackLayout(spacing: 40))
 
-      layout {
-        BoardView(game: game, focus: $focus)
-          .overlay {
-            if game.isSolved {
-              SolvedBanner()
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
-          }
-          .animation(.spring(duration: 0.5, bounce: 0.4), value: game.isSolved)
+      VStack(spacing: 24) {
+        header
 
-        NumberPad(
-          arrangement: isLandscape ? .block : .row,
-          onDigit: place,
-          onErase: erase
-        )
-        .disabled(canEdit == false)
+        layout {
+          board
+          numberPad(isLandscape: isLandscape)
+        }
       }
       .padding(32)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .onChange(of: game.puzzle) { focus = nil }
+    .alert(
+      "Start a new \(pendingNewGame?.name ?? "") game?",
+      isPresented: Binding(
+        get: { pendingNewGame != nil },
+        set: { if $0 == false { pendingNewGame = nil } }
+      ),
+      presenting: pendingNewGame
+    ) { difficulty in
+      Button("Start New Game", role: .destructive) { onNewGame(difficulty) }
+      Button("Keep Playing", role: .cancel) {}
+    } message: { _ in
+      Text("Your current puzzle will be lost.")
+    }
   }
 
-  /// Whether the focused cell can take a digit: the game isn't over, a cell is focused,
-  /// and it isn't a given.
+  private var header: some View {
+    HStack {
+      Text(game.difficulty.name)
+        .font(.title.weight(.semibold))
+
+      Spacer()
+
+      Menu {
+        ForEach(Difficulty.allCases, id: \.self) { difficulty in
+          Button(difficulty.name) { requestNewGame(difficulty) }
+        }
+      } label: {
+        Label("New Game", systemImage: "plus.circle")
+          .font(.title3)
+      }
+      .disabled(isPreparing)
+    }
+  }
+
+  private var board: some View {
+    BoardView(game: game, focus: $focus)
+      .overlay {
+        if isPreparing {
+          ProgressView()
+            .controlSize(.large)
+        } else if game.isSolved {
+          SolvedBanner()
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
+        }
+      }
+      .animation(.spring(duration: 0.5, bounce: 0.4), value: game.isSolved)
+  }
+
+  private func numberPad(isLandscape: Bool) -> some View {
+    NumberPad(
+      arrangement: isLandscape ? .block : .row,
+      onDigit: place,
+      onErase: erase
+    )
+    .disabled(canEdit == false)
+  }
+
+  /// Starts a new game, or asks first if the current one would lose progress.
+  private func requestNewGame(_ difficulty: Difficulty) {
+    if game.isInProgress {
+      pendingNewGame = difficulty
+    } else {
+      onNewGame(difficulty)
+    }
+  }
+
+  /// Whether the focused cell can take a digit: no new puzzle is being prepared, the
+  /// game isn't over, a cell is focused, and it isn't a given.
   private var canEdit: Bool {
-    guard game.isSolved == false, let focus else { return false }
+    guard isPreparing == false, game.isSolved == false, let focus else { return false }
 
     return game.cell(at: focus).isGiven == false
   }
@@ -65,5 +131,5 @@ struct GameScreen: View {
 #Preview {
   @Previewable @State var game = Game.sample
 
-  GameScreen(game: $game)
+  GameScreen(game: $game, isPreparing: false, onNewGame: { _ in })
 }

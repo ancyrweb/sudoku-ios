@@ -16,6 +16,7 @@ struct SolverTests {
   @Test func countsNoFurtherThanTheLimit() {
     #expect(Solver.countSolutions(of: Grid(), limit: 2) == 2)
     #expect(Solver.countSolutions(of: Grid(), limit: 5) == 5)
+    #expect(Solver.countSolutions(of: Grid(), limit: 0) == 0)
   }
 
   @Test func findsSeveralSolutionsWhenThePuzzleIsAmbiguous() {

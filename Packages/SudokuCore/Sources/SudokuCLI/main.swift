@@ -16,8 +16,7 @@ func play(_ session: inout Session) {
     }
 
     if session.game.isSolved {
-      print("\nSolved! Well done.")
-      return
+      print("\nSolved! Well done. Type \"new\" to play again, or \"quit\".")
     }
 
     print("> ", terminator: "")
@@ -39,16 +38,21 @@ func play(_ session: inout Session) {
   }
 }
 
-switch Launch(arguments: Array(CommandLine.arguments.dropFirst())) {
-case .play(let seed?):
-  var rng = SeededGenerator(seed: seed)
-  var session = Session(game: .generate(using: &rng))
-  play(&session)
+func play(_ difficulty: Difficulty, using rng: some RandomNumberGenerator) {
+  var rng = rng
+  var session = Session(game: .generate(difficulty, using: &rng)) { difficulty in
+    .generate(difficulty, using: &rng)
+  }
 
-case .play(nil):
-  var rng = SystemRandomNumberGenerator()
-  var session = Session(game: .generate(using: &rng))
   play(&session)
+}
+
+switch Launch(arguments: Array(CommandLine.arguments.dropFirst())) {
+case .play(let difficulty, let seed?):
+  play(difficulty, using: SeededGenerator(seed: seed))
+
+case .play(let difficulty, nil):
+  play(difficulty, using: SystemRandomNumberGenerator())
 
 case .bench(let count):
   var rng = SystemRandomNumberGenerator()

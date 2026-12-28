@@ -10,6 +10,7 @@ enum BoardText {
   static func render(_ game: Game, focus: Position?) -> String {
     var lines: [String] = []
 
+    lines.append("    \(game.difficulty.name)")
     lines.append(columnHeader(focus: focus))
     lines.append(separator)
 

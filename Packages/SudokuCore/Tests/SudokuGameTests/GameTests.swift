@@ -162,26 +162,66 @@ struct FinishTests {
 }
 
 struct NewGameTests {
-  @Test func startsOnAFreshPuzzleWithNoEntries() {
+  @Test(arguments: Difficulty.allCases)
+  func startsOnAFreshPuzzleAtTheChosenLevel(difficulty: Difficulty) {
     var rng = SeededGenerator(seed: 11)
 
-    let game = Game.generate(using: &rng)
+    let game = Game.generate(difficulty, using: &rng)
 
-    #expect(game.puzzle.filledCount == Game.standardGivens)
+    #expect(game.difficulty == difficulty)
+    #expect(game.puzzle.filledCount == difficulty.givens)
     #expect(game.board == game.puzzle)
     #expect(Solver.countSolutions(of: game.puzzle) == 1)
   }
 
   @Test func twoGamesInARowAreDifferent() async {
-    let first = await Game.generate()
-    let second = await Game.generate()
+    let first = await Game.generate(.medium)
+    let second = await Game.generate(.medium)
 
     #expect(first.puzzle != second.puzzle)
   }
 
-  @Test func honoursTheRequestedGivens() async {
-    let game = await Game.generate(givens: 40)
+  @Test func harderLevelsHaveFewerGivens() {
+    #expect(Difficulty.easy.givens > Difficulty.medium.givens)
+    #expect(Difficulty.medium.givens > Difficulty.hard.givens)
+  }
 
-    #expect(game.puzzle.filledCount == 40)
+  @Test func levelsHaveNames() {
+    #expect(Difficulty.allCases.map(\.name) == ["Easy", "Medium", "Hard"])
+  }
+}
+
+struct InProgressTests {
+  let empty = Position(row: 0, column: 2)!
+
+  @Test func anUntouchedGameIsNotInProgress() {
+    #expect(Game.sample.isInProgress == false)
+  }
+
+  @Test func placingADigitPutsTheGameInProgress() throws {
+    var game = Game.sample
+
+    try game.place(Digit(4)!, at: empty)
+
+    #expect(game.isInProgress)
+  }
+
+  @Test func clearingEveryDigitTakesItOutOfProgress() throws {
+    var game = Game.sample
+    try game.place(Digit(4)!, at: empty)
+
+    try game.clear(at: empty)
+
+    #expect(game.isInProgress == false)
+  }
+
+  @Test func aSolvedGameIsNotInProgress() throws {
+    let last = try #require(FinishTests.emptyCells.last)
+    var game = try FinishTests().almostSolved(skipping: last)
+    #expect(game.isInProgress)
+
+    try game.place(FinishTests.solution[last]!, at: last)
+
+    #expect(game.isInProgress == false)
   }
 }

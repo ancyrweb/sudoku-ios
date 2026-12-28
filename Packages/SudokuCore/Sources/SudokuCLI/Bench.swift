@@ -1,9 +1,10 @@
 import SudokuEngine
+import SudokuGame
 
 /// Times the generator, to check that a new puzzle is ready in about a second.
 enum Bench {
-  /// The targets worth watching: the rough Easy, Medium and Hard levels planned for S6.
-  static let targets = [40, 33, 27]
+  /// The targets worth watching: the givens of each level.
+  static let targets = Difficulty.allCases.map(\.givens)
 
   /// Generates `count` puzzles per target and describes the timings and givens.
   static func run(count: Int, using rng: inout some RandomNumberGenerator) -> String {

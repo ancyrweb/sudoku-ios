@@ -42,13 +42,22 @@ struct CommandTests {
   }
 }
 
+extension Session {
+  /// A session on the sample, whose new games come from a seeded generator.
+  static func sample(seed: UInt64 = 1) -> Session {
+    var rng = SeededGenerator(seed: seed)
+
+    return Session(game: .sample) { .generate($0, using: &rng) }
+  }
+}
+
 struct SessionTests {
   let empty = Position(row: 0, column: 2)!  // empty in the sample
   let given = Position(row: 0, column: 0)!  // a 5 in the sample
   let four = Digit(4)!
 
   @Test func placesInTheNamedCellAndFocusesIt() {
-    var session = Session(game: .sample)
+    var session = Session.sample()
 
     let message = session.handle(.place(four, at: empty))
 
@@ -58,7 +67,7 @@ struct SessionTests {
   }
 
   @Test func placesInTheFocusedCell() {
-    var session = Session(game: .sample)
+    var session = Session.sample()
     _ = session.handle(.focus(empty))
 
     _ = session.handle(.place(four, at: nil))
@@ -69,7 +78,7 @@ struct SessionTests {
   }
 
   @Test func asksForACellWhenNothingIsFocused() {
-    var session = Session(game: .sample)
+    var session = Session.sample()
 
     let message = session.handle(.place(four, at: nil))
 
@@ -78,7 +87,7 @@ struct SessionTests {
   }
 
   @Test func explainsWhyAGivenCantChange() {
-    var session = Session(game: .sample)
+    var session = Session.sample()
 
     let message = session.handle(.clear(at: given))
 
@@ -90,18 +99,18 @@ struct SessionTests {
     let solution = try #require(
       Grid(
         "534678912672195348198342567859761423426853791713924856961537284287419635345286179"))
-    var session = Session(game: .sample)
+    var session = Session.sample()
 
     for position in Position.all where Game.sample.puzzle[position] == nil {
       #expect(session.handle(.place(solution[position]!, at: position)) == nil)
     }
 
     #expect(session.game.isSolved)
-    #expect(session.handle(.clear(at: empty)) == "The puzzle is solved: the game is over.")
+    #expect(session.handle(.clear(at: empty))?.hasPrefix("The puzzle is solved") == true)
   }
 
   @Test func helpAndQuitLeaveTheGameAlone() {
-    var session = Session(game: .sample)
+    var session = Session.sample()
 
     #expect(session.handle(.help) == Session.help)
     #expect(session.handle(.quit) == nil)
@@ -117,7 +126,7 @@ struct BoardTextTests {
     try game.place(Digit(4)!, at: Position(row: 0, column: 2)!)
 
     let text = BoardText.render(game, focus: nil)
-    let firstRow = text.split(separator: "\n")[2]
+    let firstRow = text.split(separator: "\n")[3]
 
     #expect(firstRow == "  1 | 5  3 [4]| ·  7  · | ·  ·  · |")
   }
@@ -127,8 +136,8 @@ struct BoardTextTests {
 
     let lines = BoardText.render(.sample, focus: focus).split(separator: "\n")
 
-    #expect(lines[0].contains("v2"))
-    #expect(lines[2] == " >1 | 5 >3< · | ·  7  · | ·  ·  · |")
+    #expect(lines[1].contains("v2"))
+    #expect(lines[3] == " >1 | 5 >3< · | ·  7  · | ·  ·  · |")
   }
 
   @Test func describesTheFocusedCell() throws {
@@ -147,8 +156,10 @@ struct BoardTextTests {
 
 struct LaunchTests {
   @Test func playsByDefaultOrWithASeed() {
-    #expect(Launch(arguments: []) == .play(seed: nil))
-    #expect(Launch(arguments: ["--seed", "42"]) == .play(seed: 42))
+    #expect(Launch(arguments: []) == .play(.easy, seed: nil))
+    #expect(Launch(arguments: ["--seed", "42"]) == .play(.easy, seed: 42))
+    #expect(Launch(arguments: ["--level", "hard"]) == .play(.hard, seed: nil))
+    #expect(Launch(arguments: ["--seed", "7", "--level", "medium"]) == .play(.medium, seed: 7))
   }
 
   @Test func benchesWithAnOptionalCount() {
@@ -162,6 +173,16 @@ struct LaunchTests {
     #expect(Launch(arguments: ["bench", "--count", "0"]) == nil)
     #expect(Launch(arguments: ["bench", "5"]) == nil)
     #expect(Launch(arguments: ["play"]) == nil)
+    #expect(Launch(arguments: ["--level", "expert"]) == nil)
+    #expect(Launch(arguments: ["--level", "easy", "--level", "hard"]) == nil)
+  }
+}
+
+extension LaunchTests {
+  @Test func usageMentionsEveryOption() {
+    for option in ["--level", "--seed", "bench", "--count"] {
+      #expect(Launch.usage.contains(option))
+    }
   }
 }
 
@@ -174,5 +195,83 @@ struct BenchTests {
     #expect(lines.count == 1 + Bench.targets.count)
     #expect(lines[1].hasPrefix("    40        2"))
     #expect(lines[1].hasSuffix("40/40.0/40"))
+  }
+}
+
+struct NewGameCommandTests {
+  let empty = Position(row: 0, column: 2)!
+
+  @Test func parsesNewGameAndAnswers() {
+    #expect(Command(parsing: "new") == .newGame(nil))
+    #expect(Command(parsing: "new Hard") == .newGame(.hard))
+    #expect(Command(parsing: "new expert") == nil)
+    #expect(Command(parsing: "yes") == .confirm(true))
+    #expect(Command(parsing: "n") == .confirm(false))
+  }
+
+  @Test func startsRightAwayWhenNothingWouldBeLost() {
+    var session = Session.sample()
+    _ = session.handle(.focus(empty))
+
+    let message = session.handle(.newGame(.hard))
+
+    #expect(message == "New Hard game.")
+    #expect(session.game.difficulty == .hard)
+    #expect(session.game.puzzle.filledCount == Difficulty.hard.givens)
+    #expect(session.focus == nil)
+  }
+
+  @Test func newWithoutALevelKeepsTheCurrentOne() {
+    var session = Session.sample()
+
+    _ = session.handle(.newGame(nil))
+
+    #expect(session.game.difficulty == Game.sample.difficulty)
+    #expect(session.game.puzzle != Game.sample.puzzle)
+  }
+
+  @Test func asksBeforeLosingProgressAndStartsOnYes() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(4)!, at: empty))
+    let inProgress = session.game
+
+    let question = session.handle(.newGame(.easy))
+
+    #expect(question == "Your current puzzle will be lost. Start a new Easy game? (yes/no)")
+    #expect(session.game == inProgress)
+
+    #expect(session.handle(.confirm(true)) == "New Easy game.")
+    #expect(session.game.difficulty == .easy)
+  }
+
+  @Test func noKeepsTheCurrentGame() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(4)!, at: empty))
+    let inProgress = session.game
+    _ = session.handle(.newGame(.easy))
+
+    let message = session.handle(.confirm(false))
+
+    #expect(message == "Keeping the current game.")
+    #expect(session.game == inProgress)
+    #expect(session.pendingNewGame == nil)
+  }
+
+  @Test func anyOtherCommandBacksOut() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(4)!, at: empty))
+    _ = session.handle(.newGame(.easy))
+
+    _ = session.handle(.focus(empty))
+
+    #expect(session.pendingNewGame == nil)
+    #expect(session.handle(.confirm(true)) == "There is nothing to confirm.")
+    #expect(session.game.difficulty == Game.sample.difficulty)
+  }
+
+  @Test func boardShowsTheLevel() {
+    let firstLine = BoardText.render(.sample, focus: nil).split(separator: "\n")[0]
+
+    #expect(firstLine == "    Medium")
   }
 }

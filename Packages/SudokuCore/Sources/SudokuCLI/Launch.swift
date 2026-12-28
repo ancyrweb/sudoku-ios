@@ -1,47 +1,78 @@
+import SudokuGame
+
 /// What the CLI was asked to do, from its command-line arguments.
 enum Launch: Equatable {
-  /// `sudoku [--seed N]`: play a generated puzzle. The same seed gives the same puzzle.
-  case play(seed: UInt64?)
+  /// `sudoku [--level L] [--seed N]`: play a generated puzzle, Easy unless told
+  /// otherwise. The same seed gives the same puzzle.
+  case play(Difficulty, seed: UInt64?)
 
-  /// `sudoku bench [--count N]`: time the generator, `N` puzzles per target.
+  /// `sudoku bench [--count N]`: time the generator, `N` puzzles per level.
   case bench(count: Int)
 
   /// How to call the CLI, shown when the arguments don't make sense.
   static let usage = """
     Usage:
-      sudoku [--seed N]          play a generated puzzle (same seed, same puzzle)
-      sudoku bench [--count N]   time the generator, N puzzles per target (default 20)
+      sudoku [--level L] [--seed N]   play a generated puzzle: easy (default), medium
+                                      or hard; the same seed gives the same puzzle
+      sudoku bench [--count N]        time the generator, N puzzles per level
+                                      (default 20)
     """
 
   /// Parses the arguments, without the program name.
   ///
   /// Returns `nil` if they don't make sense.
   init?(arguments: [String]) {
-    switch arguments.first {
-    case nil:
-      self = .play(seed: nil)
+    if arguments.first == "bench" {
+      guard let launch = Self.bench(Array(arguments.dropFirst())) else { return nil }
 
-    case "--seed":
-      guard arguments.count == 2, let seed = UInt64(arguments[1]) else { return nil }
+      self = launch
+    } else {
+      guard let launch = Self.play(arguments) else { return nil }
 
-      self = .play(seed: seed)
+      self = launch
+    }
+  }
 
-    case "bench":
-      switch arguments.count {
-      case 1:
-        self = .bench(count: 20)
+  private static func bench(_ options: [String]) -> Launch? {
+    switch options.count {
+    case 0:
+      return .bench(count: 20)
 
-      case 3 where arguments[1] == "--count":
-        guard let count = Int(arguments[2]), count > 0 else { return nil }
+    case 2 where options[0] == "--count":
+      guard let count = Int(options[1]), count > 0 else { return nil }
 
-        self = .bench(count: count)
-
-      default:
-        return nil
-      }
+      return .bench(count: count)
 
     default:
       return nil
     }
+  }
+
+  /// `--level` and `--seed`, each at most once, in any order.
+  private static func play(_ options: [String]) -> Launch? {
+    var difficulty: Difficulty?
+    var seed: UInt64?
+    var remaining = ArraySlice(options)
+
+    while let option = remaining.popFirst() {
+      guard let value = remaining.popFirst() else { return nil }
+
+      switch option {
+      case "--level" where difficulty == nil:
+        guard let level = Difficulty(rawValue: value) else { return nil }
+
+        difficulty = level
+
+      case "--seed" where seed == nil:
+        guard let number = UInt64(value) else { return nil }
+
+        seed = number
+
+      default:
+        return nil
+      }
+    }
+
+    return .play(difficulty ?? .easy, seed: seed)
   }
 }
