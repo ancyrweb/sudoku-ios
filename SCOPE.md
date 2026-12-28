@@ -103,7 +103,7 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 ### 1.10 Solve
 - A solve button reveals the remaining digits one after the other until the puzzle is
   solved, like an animation.
-- If I've started working on the puzzle, I must confirm first.
+- I must always confirm first.
 
 ### 1.11 Timer
 - Shows how long I've spent in the current game, and stops when it's solved.

@@ -239,8 +239,8 @@ build order. Later stories come from its "Ideas for later".
 - Until the puzzle is solved, the player can ask the game to solve it. The game then
   reveals the right digit in each remaining cell, one after the other, as with
   repeated hints (S13): empty cells first, then any wrong digit.
-- If the game is in progress, the player must confirm first, as for a new game (S6).
-  Backing out keeps the game as is.
+- The player must always confirm first, even on an untouched game, because the game
+  ends there. Backing out keeps the game as is.
 - While the solution unfolds, the player can't change the grid or start a new game.
 - The result is a solved game like any other (S4).
 - Whatever was revealed is kept (S7), even if the player leaves part-way.

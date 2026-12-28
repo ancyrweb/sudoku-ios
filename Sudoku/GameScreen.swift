@@ -109,7 +109,9 @@ struct GameScreen: View {
       }
       .disabled(isBusy || game.isSolved)
 
-      Button(action: requestSolve) {
+      Button {
+        isConfirmingSolve = true
+      } label: {
         Label("Solve", systemImage: "wand.and.stars")
           .font(.title3)
       }
@@ -188,15 +190,6 @@ struct GameScreen: View {
 
     focus = position
     SoundPlayer.shared.play(.reveal)
-  }
-
-  /// Reveals the solution, or asks first if the player has work on the grid.
-  private func requestSolve() {
-    if game.isInProgress {
-      isConfirmingSolve = true
-    } else {
-      startSolving()
-    }
   }
 
   private func startSolving() {

@@ -15,7 +15,7 @@ struct Session {
   /// UI state, so it lives here and not in ``Game``.
   private(set) var focus: Position?
 
-  /// What waits for the player's answer, because it would end the game in progress.
+  /// What waits for the player's answer, because it would end the current game.
   enum Pending: Equatable {
     /// Replacing the game with a new one at this level.
     case newGame(Difficulty)
@@ -142,14 +142,15 @@ struct Session {
     }
   }
 
-  /// Reveals the solution, or asks first if the player has work on the grid.
+  /// Asks before revealing the solution, every time: it ends the game.
+  ///
+  /// A solved game has nothing to ask about, so it gets the usual refusal.
   private mutating func solve() -> String {
-    guard game.isInProgress == false else {
-      pending = .solve
-      return "The game will finish the puzzle for you. Reveal the solution? (yes/no)"
-    }
+    guard game.isSolved == false else { return Self.explain(.gameIsOver, at: focus) }
 
-    return revealSolution()
+    pending = .solve
+
+    return "The game will finish the puzzle for you. Reveal the solution? (yes/no)"
   }
 
   /// Reveals digits until the puzzle is solved, all at once: a terminal has no use for

@@ -439,13 +439,16 @@ struct SolveCommandTests {
     #expect(Command(parsing: "solve") == .solve)
   }
 
-  @Test func solvesAnUntouchedGameRightAway() {
+  @Test func asksEvenWhenTheGameIsUntouched() {
     var session = Session.sample()
     _ = session.handle(.focus(empty))
 
-    let message = session.handle(.solve)
+    let question = session.handle(.solve)
 
-    #expect(message == "Revealed the last 51 digits.")
+    #expect(question == "The game will finish the puzzle for you. Reveal the solution? (yes/no)")
+    #expect(session.game == .sample)
+
+    #expect(session.handle(.confirm(true)) == "Revealed the last 51 digits.")
     #expect(session.game.isSolved)
     #expect(session.focus == nil)
   }
@@ -478,8 +481,20 @@ struct SolveCommandTests {
   @Test func aSolvedGameHasNothingLeftToReveal() {
     var session = Session.sample()
     _ = session.handle(.solve)
+    _ = session.handle(.confirm(true))
 
     #expect(session.handle(.solve)?.hasPrefix("The puzzle is solved") == true)
+    #expect(session.pending == nil)
+  }
+
+  @Test func aPuzzleWithoutSolutionCantBeSolved() throws {
+    let puzzle = try #require(Grid("55" + String(repeating: ".", count: 79)))
+    var session = Session(
+      game: Game(puzzle: puzzle, difficulty: .easy), rng: SeededGenerator(seed: 1)
+    ) { _ in .sample }
+    _ = session.handle(.solve)
+
+    #expect(session.handle(.confirm(true))?.hasPrefix("This puzzle has no solution") == true)
   }
 
   @Test func helpMentionsSolve() {
