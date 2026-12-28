@@ -90,6 +90,11 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - When I reopen the app, I'm back in that puzzle exactly as I left it.
 - Saved locally on each device (no sync between devices in v1).
 
+### 1.8 Sounds
+- A short sound when I select a cell, enter a digit, add or remove a note, or erase.
+- Each action has its own sound.
+- They mix with whatever else is playing and follow the device's silent setting.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)
@@ -113,8 +118,10 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Undo / redo
 - Auto-cleanup of notes (placing a digit removes it from notes in its row, column
   and box)
-- Timer
-- Hints (reveal a cell, or explain the next logical step)
+- Hint: a button that reveals the digit of one cell picked at random
+- Solve: a button that reveals the remaining digits one after the other until the
+  puzzle is solved, like an animation
+- Timer: shows how long I've spent in the current game
 - Sync between my devices through iCloud (needs a paid Apple Developer account)
 - Statistics (games solved, best times per difficulty)
 - Daily puzzle

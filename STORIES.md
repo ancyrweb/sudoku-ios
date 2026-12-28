@@ -119,7 +119,7 @@ Size: **S** = an evening, **M** = a couple of sessions, **L** = more.
 # After the MVP
 
 Stories S8–S11 come from the "Not in the MVP" list in [SCOPE.md](SCOPE.md#0-mvp), in
-build order.
+build order. Later stories come from its "Ideas for later".
 
 ---
 
@@ -196,6 +196,21 @@ build order.
 
 ---
 
+## S12 — Hear what I do  ·  S
+
+> As a player, I want a short sound when I act on the grid,
+> so that each move feels acknowledged without my having to look for it.
+
+**Acceptance criteria**
+- Focusing another cell, placing a digit, adding or removing a note, and clearing a
+  cell each make a short sound. The four can be told apart by ear.
+- An action the game refuses makes no sound.
+- Sounds never get in the way: they don't stop other audio that is playing, and they
+  stay quiet when the device is silenced.
+- The game plays exactly the same without sound.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -224,3 +239,6 @@ These are technical guidelines, not part of the stories themselves.
 - **S11:** puzzles needing guesswork are never offered, at any level.
 - **S11:** levels also keep a floor of givens (Easy 36, Medium 28), so an Easy board
   is quick to read; the techniques alone left Easy puzzles with about 24.
+- **S12:** sounds belong to the front end, like the focus. The app plays them; the game
+  layer knows nothing about them, and the CLI stays silent. So the acceptance test has
+  no step for this story.

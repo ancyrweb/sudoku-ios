@@ -42,6 +42,10 @@ struct GameScreen: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .onChange(of: game.puzzle) { focus = nil }
+    .onChange(of: focus) { _, focus in
+      // Not when a new puzzle drops the focus.
+      if focus != nil { SoundPlayer.shared.play(.select) }
+    }
     .alert(
       "Start a new \(pendingNewGame?.name ?? "") game?",
       isPresented: Binding(
@@ -119,22 +123,29 @@ struct GameScreen: View {
 
   // The pad is disabled on givens and once solved. What the game can still refuse
   // (notes in a cell holding a digit) is ignored: the game stays unchanged, which is
-  // the rule, and the cell shows why (it holds a digit).
+  // the rule, and the cell shows why (it holds a digit). A refused key makes no sound.
 
   private func enter(_ digit: Digit) {
     guard let focus else { return }
 
-    if isTakingNotes {
-      try? game.toggleNote(digit, at: focus)
-    } else {
-      try? game.place(digit, at: focus)
-    }
+    do {
+      if isTakingNotes {
+        try game.toggleNote(digit, at: focus)
+        SoundPlayer.shared.play(.note)
+      } else {
+        try game.place(digit, at: focus)
+        SoundPlayer.shared.play(.place)
+      }
+    } catch {}
   }
 
   private func erase() {
     guard let focus else { return }
 
-    try? game.clear(at: focus)
+    do {
+      try game.clear(at: focus)
+      SoundPlayer.shared.play(.erase)
+    } catch {}
   }
 }
 
