@@ -86,4 +86,5 @@ about 30 times slower without, enough to make a Hard puzzle take seconds.
 ## Workflow
 
 - One commit per story (or per hygiene change). Format, lint and test before committing.
-- Commit only when asked.
+- Commit without being asked, once a story or hygiene change is formatted, linted and
+  tested. Never push unless asked.
