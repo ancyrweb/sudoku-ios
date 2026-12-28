@@ -18,6 +18,7 @@ struct BoardView: View {
         ForEach(Position.all, id: \.self) { position in
           CellView(
             cell: game.cell(at: position),
+            notes: game.notes(at: position),
             highlight: highlight(for: position),
             side: cellSide
           )

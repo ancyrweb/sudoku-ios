@@ -42,6 +42,41 @@ struct GameCodingTests {
     #expect(try JSONDecoder().decode(Game.self, from: data) == game)
   }
 
+  @Test func roundTripsNotesWrittenOnlyWhereThereAreSome() throws {
+    var game = Game.sample
+    let r1c3 = Position(row: 0, column: 2)!
+    try game.toggleNote(Digit(1)!, at: r1c3)
+    try game.toggleNote(Digit(2)!, at: r1c3)
+
+    let data = try JSONEncoder().encode(game)
+    let text = String(decoding: data, as: UTF8.self)
+
+    #expect(text.contains(#""notes":{"r1c3":"12"}"#))
+    #expect(try JSONDecoder().decode(Game.self, from: data) == game)
+  }
+
+  @Test func readsGamesSavedBeforeNotesExisted() throws {
+    let puzzle = Game.sample.puzzle.compactDescription
+    let entries = String(repeating: ".", count: 81)
+    let json = #"{"puzzle":"\#(puzzle)","difficulty":"medium","entries":"\#(entries)"}"#
+
+    let game = try JSONDecoder().decode(Game.self, from: Data(json.utf8))
+
+    #expect(game == .sample)
+  }
+
+  @Test(arguments: ["r1c1", "nowhere"])
+  func rejectsNotesOnAGivenOrNoCell(cell: String) throws {
+    let puzzle = Game.sample.puzzle.compactDescription
+    let entries = String(repeating: ".", count: 81)
+    let json =
+      #"{"puzzle":"\#(puzzle)","difficulty":"medium","entries":"\#(entries)","notes":{"\#(cell)":"12"}}"#
+
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(Game.self, from: Data(json.utf8))
+    }
+  }
+
   @Test func rejectsADigitPlacedOnAGiven() throws {
     let puzzle = Game.sample.puzzle.compactDescription
     let entries = "9" + String(repeating: ".", count: 80)  // r1c1 is a given

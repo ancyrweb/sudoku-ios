@@ -225,3 +225,83 @@ struct InProgressTests {
     #expect(game.isInProgress == false)
   }
 }
+
+struct NotesTests {
+  let empty = Position(row: 0, column: 2)!  // empty in the sample
+  let given = Position(row: 0, column: 0)!  // a 5 in the sample
+  let one = Digit(1)!
+  let two = Digit(2)!
+
+  @Test func togglesNotesInAnEmptyCell() throws {
+    var game = Game.sample
+
+    try game.toggleNote(one, at: empty)
+    try game.toggleNote(two, at: empty)
+    try game.toggleNote(one, at: empty)
+
+    #expect(game.notes(at: empty) == [two])
+  }
+
+  @Test func notesAreNotDigits() throws {
+    var game = Game.sample
+
+    try game.toggleNote(one, at: empty)
+
+    #expect(game.cell(at: empty) == .empty)
+    #expect(game.board == Game.sample.board)
+  }
+
+  @Test func aPlacedDigitHidesNotesAndClearingBringsThemBack() throws {
+    var game = Game.sample
+    try game.toggleNote(one, at: empty)
+    try game.toggleNote(two, at: empty)
+
+    try game.place(Digit(4)!, at: empty)
+    #expect(game.notes(at: empty).isEmpty)
+
+    try game.clear(at: empty)
+    #expect(game.notes(at: empty) == [one, two])
+  }
+
+  @Test func notesCantChangeUnderADigit() throws {
+    var game = Game.sample
+    try game.place(Digit(4)!, at: empty)
+    let before = game
+
+    #expect(throws: MoveError.cellHasDigit) { try game.toggleNote(one, at: empty) }
+    #expect(game == before)
+  }
+
+  @Test func clearingACellWithoutADigitRemovesItsNotes() throws {
+    var game = Game.sample
+    try game.toggleNote(one, at: empty)
+
+    try game.clear(at: empty)
+
+    #expect(game.notes(at: empty).isEmpty)
+    #expect(game == Game.sample)
+  }
+
+  @Test func givensHaveNoNotes() {
+    var game = Game.sample
+
+    #expect(throws: MoveError.cellIsGiven) { try game.toggleNote(one, at: given) }
+    #expect(game.notes(at: given).isEmpty)
+  }
+
+  @Test func notesAloneMeanAGameInProgress() throws {
+    var game = Game.sample
+
+    try game.toggleNote(one, at: empty)
+
+    #expect(game.isInProgress)
+  }
+
+  @Test func aSolvedGameRefusesNotes() throws {
+    let last = try #require(FinishTests.emptyCells.last)
+    var game = try FinishTests().almostSolved(skipping: last)
+    try game.place(FinishTests.solution[last]!, at: last)
+
+    #expect(throws: MoveError.gameIsOver) { try game.toggleNote(one, at: last) }
+  }
+}

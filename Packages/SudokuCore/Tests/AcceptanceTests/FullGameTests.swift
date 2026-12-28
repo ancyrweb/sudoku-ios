@@ -172,4 +172,48 @@ struct FullGameTests {
     #expect(fresh.isInProgress == false)
     #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) == false)
   }
+
+  @Test("Taking notes while reasoning, and keeping them across sessions")
+  func takesNotes() async throws {
+    let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")
+    var game = Game.sample
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    let r1c1 = try #require(Position(row: 0, column: 0))
+    let (one, two, four) = (Digit(1)!, Digit(2)!, Digit(4)!)
+
+    // S8 — any mix of notes in an empty cell; they are only reminders.
+    try game.toggleNote(one, at: r1c3)
+    try game.toggleNote(two, at: r1c3)
+    try game.toggleNote(four, at: r1c3)
+    try game.toggleNote(two, at: r1c3)  // ruled out
+
+    #expect(game.notes(at: r1c3) == [one, four])
+    #expect(game.cell(at: r1c3) == .empty)
+    #expect(game.isInProgress)  // notes alone are work worth keeping
+
+    // Givens never take notes.
+    #expect(throws: MoveError.cellIsGiven) { try game.toggleNote(one, at: r1c1) }
+
+    // Trying a digit hides the notes, which can't change meanwhile...
+    try game.place(four, at: r1c3)
+
+    #expect(game.notes(at: r1c3).isEmpty)
+    #expect(throws: MoveError.cellHasDigit) { try game.toggleNote(one, at: r1c3) }
+
+    // ...and changing one's mind brings them back.
+    try game.clear(at: r1c3)
+
+    #expect(game.notes(at: r1c3) == [one, four])
+
+    // Notes are kept with the rest of the progress.
+    try SavedGames(store: FileGameStore(url: file)).save(game)
+
+    #expect(await SavedGames(store: FileGameStore(url: file)).resume() == game)
+
+    // Clearing a cell without a digit wipes its notes.
+    try game.clear(at: r1c3)
+
+    #expect(game.notes(at: r1c3).isEmpty)
+    #expect(game.isInProgress == false)
+  }
 }

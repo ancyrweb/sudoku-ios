@@ -114,6 +114,86 @@ Size: **S** = an evening, **M** = a couple of sessions, **L** = more.
 
 ---
 
+# After the MVP
+
+Stories S8–S11 come from the "Not in the MVP" list in [SCOPE.md](SCOPE.md#0-mvp), in
+build order.
+
+---
+
+## S8 — Take notes  ·  M
+
+> As a player, I want to jot down which digits could still go in a cell,
+> so that I can rule out candidates as I reason, especially on harder puzzles.
+
+**Acceptance criteria**
+- In any empty, non-given cell, the player can add or remove any of the digits 1–9 as a
+  note. A cell can hold any combination of notes.
+- The player can switch between placing digits and taking notes, and always knows
+  which of the two they are doing.
+- Notes are only reminders: they never count as digits, never solve the puzzle, and
+  the game never checks them.
+- Placing a digit in a cell hides its notes; clearing the digit brings them back.
+  Notes can't be changed while a digit sits in the cell.
+- Clearing a cell that holds no digit removes its notes.
+- Givens never have notes. Once the puzzle is solved, notes can no longer change.
+- A game with notes but no digits counts as in progress (S6): starting over asks first.
+- Notes are kept with the rest of the progress (S7). Games saved before notes existed
+  still resume, with no notes.
+
+---
+
+## S9 — Spot every instance of a digit  ·  S
+
+> As a player, I want to see at a glance every place a digit already appears,
+> so that I can tell where it can still go.
+
+**Acceptance criteria**
+- When the focused cell holds a digit (given or placed), every other cell holding the
+  same digit stands out, and so does that digit in every cell's notes.
+- Focusing an empty cell highlights no digit. Choosing a digit to place doesn't
+  highlight anything by itself.
+- When the focused cell's digit changes or is cleared, the highlighting follows
+  immediately.
+- This comes on top of the focused cell's row, column and box (S2); both can be told
+  apart.
+
+---
+
+## S10 — See conflicts  ·  S
+
+> As a player, I want to see when a digit repeats in a row, column or box,
+> so that I catch an obvious mistake before building on it.
+
+**Acceptance criteria**
+- When a digit appears more than once in a row, column or box, every cell holding it
+  in that unit is flagged, givens included.
+- A flag disappears as soon as the conflict is resolved (digit changed or cleared).
+- The game never compares the player's digits with the solution: a wrong digit with
+  no repeat in its row, column or box is not flagged.
+- Notes are never flagged.
+
+---
+
+## S11 — Levels that match how hard a puzzle feels  ·  L
+
+> As a player, I want Easy, Medium and Hard to reflect the reasoning a puzzle needs,
+> not just how many digits it starts with, so that each level feels distinct.
+
+**Acceptance criteria**
+- Every puzzle is rated by the hardest solving technique it needs when solved by
+  logic alone, without guessing:
+  - **Easy:** naked and hidden singles only
+  - **Medium:** also pointing pairs and box/line reduction, naked and hidden pairs
+  - **Hard:** also naked and hidden triples, and X-Wing
+- A puzzle offered at a level can be solved with that level's techniques, and needs at
+  least one technique of that level (a Hard puzzle is never secretly Easy).
+- Puzzles that can't be solved without guessing are never offered.
+- A new puzzle is still ready in about a second, and the game stays responsive.
+- Games already saved keep the level they were started at.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -137,3 +217,6 @@ These are technical guidelines, not part of the stories themselves.
 - **S4:** a solved game can no longer be changed.
 - **S6:** an untouched or solved game is replaced without confirmation.
 - **S7:** the first launch starts an Easy game directly.
+- **S8:** notes are hidden, not deleted, under a placed digit.
+- **S10:** conflicts flag every cell involved, givens included.
+- **S11:** puzzles needing guesswork are never offered, at any level.

@@ -14,6 +14,11 @@ struct GameScreen: View {
 
   @State private var focus: Position?
 
+  /// Whether digits go into notes rather than into cells.
+  ///
+  /// UI state, kept per screen.
+  @State private var isTakingNotes = false
+
   /// The level of a new game waiting for the player to confirm losing the current one.
   @State private var pendingNewGame: Difficulty?
 
@@ -88,7 +93,8 @@ struct GameScreen: View {
   private func numberPad(isLandscape: Bool) -> some View {
     NumberPad(
       arrangement: isLandscape ? .block : .row,
-      onDigit: place,
+      isTakingNotes: $isTakingNotes,
+      onDigit: enter,
       onErase: erase
     )
     .disabled(canEdit == false)
@@ -111,14 +117,18 @@ struct GameScreen: View {
     return game.cell(at: focus).isGiven == false
   }
 
-  // The pad is disabled on givens and once solved, so a refused move can only come
-  // from a race with focus changes. Ignoring it leaves the game unchanged, which is
-  // the rule.
+  // The pad is disabled on givens and once solved. What the game can still refuse
+  // (notes in a cell holding a digit) is ignored: the game stays unchanged, which is
+  // the rule, and the cell shows why (it holds a digit).
 
-  private func place(_ digit: Digit) {
+  private func enter(_ digit: Digit) {
     guard let focus else { return }
 
-    try? game.place(digit, at: focus)
+    if isTakingNotes {
+      try? game.toggleNote(digit, at: focus)
+    } else {
+      try? game.place(digit, at: focus)
+    }
   }
 
   private func erase() {

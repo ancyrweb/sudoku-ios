@@ -1,10 +1,12 @@
+import SudokuEngine
 import SudokuGame
 import SwiftUI
 
 /// One cell of the board.
 ///
-/// Givens and the player's digits are styled differently. The background shows
-/// whether the cell is focused, a peer of the focused cell, or neither.
+/// Givens and the player's digits are styled differently, and an empty cell shows its
+/// notes in a 3×3 layout. The background shows whether the cell is focused, a peer of
+/// the focused cell, or neither.
 struct CellView: View {
   /// How a cell relates to the focused cell.
   enum Highlight {
@@ -14,6 +16,7 @@ struct CellView: View {
   }
 
   let cell: Cell
+  let notes: DigitSet
   let highlight: Highlight
   let side: CGFloat
 
@@ -26,6 +29,8 @@ struct CellView: View {
         Text(digit.description)
           .font(.system(size: side * 0.6, weight: cell.isGiven ? .semibold : .regular))
           .foregroundStyle(cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+      } else if notes.isEmpty == false {
+        NotesGrid(notes: notes, side: side)
       }
     }
     .frame(width: side, height: side)
@@ -37,6 +42,29 @@ struct CellView: View {
     case .none: AnyShapeStyle(.clear)
     case .peer: AnyShapeStyle(.tint.opacity(0.12))
     case .focused: AnyShapeStyle(.tint.opacity(0.35))
+    }
+  }
+}
+
+/// A cell's notes, each digit in its own spot: 1 top-left to 9 bottom-right.
+private struct NotesGrid: View {
+  let notes: DigitSet
+  let side: CGFloat
+
+  var body: some View {
+    Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+      ForEach(0..<3) { row in
+        GridRow {
+          ForEach(1...3, id: \.self) { offset in
+            let digit = Digit(row * 3 + offset)!
+
+            Text(notes.contains(digit) ? digit.description : " ")
+              .font(.system(size: side * 0.24, weight: .medium))
+              .foregroundStyle(.secondary)
+              .frame(width: side / 3.4, height: side / 3.4)
+          }
+        }
+      }
     }
   }
 }

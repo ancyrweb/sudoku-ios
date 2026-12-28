@@ -15,6 +15,12 @@ enum Command: Equatable {
   /// `r3c5 x` or `x` (also `0` or `.`): clear a cell.
   case clear(at: Position?)
 
+  /// `r3c5 n4` or `n125`: add each digit to the cell's notes, or remove it if present.
+  case toggleNotes(DigitSet, at: Position?)
+
+  /// `notes`: show the board with every cell's notes.
+  case showNotes
+
   /// `new hard`, or `new` for the current level: start a new game.
   case newGame(Difficulty?)
 
@@ -67,6 +73,7 @@ enum Command: Equatable {
     case "help", "h", "?": .help
     case "quit", "q", "exit": .quit
     case "new": .newGame(nil)
+    case "notes": .showNotes
     case "yes", "y": .confirm(true)
     case "no", "n": .confirm(false)
     default: nil
@@ -76,22 +83,18 @@ enum Command: Equatable {
   private static func edit(_ word: String, at position: Position?) -> Command? {
     if ["x", "0", "."].contains(word) { return .clear(at: position) }
 
+    if word.first == "n", word.count > 1 {
+      let digits = word.dropFirst().map { character in
+        character.wholeNumberValue.flatMap { Digit($0) }
+      }
+
+      guard digits.allSatisfy({ $0 != nil }) else { return nil }
+
+      return .toggleNotes(DigitSet(digits.compactMap { $0 }), at: position)
+    }
+
     guard let value = Int(word), let digit = Digit(value) else { return nil }
 
     return .place(digit, at: position)
-  }
-}
-
-extension Position {
-  /// Parses a cell written like `r3c5`: row then column, both 1-based.
-  init?(playerNotation text: String) {
-    let text = text.lowercased()
-
-    guard text.count == 4, text.first == "r", text.dropFirst(2).first == "c",
-      let row = text.dropFirst(1).first?.wholeNumberValue,
-      let column = text.dropFirst(3).first?.wholeNumberValue
-    else { return nil }
-
-    self.init(row: row - 1, column: column - 1)
   }
 }

@@ -16,11 +16,17 @@ public struct Game: Hashable, Codable, Sendable {
   /// The digits placed by the player, only in cells that aren't givens.
   private var entries: Grid
 
+  /// The player's notes, by position index.
+  ///
+  /// Kept under a placed digit, but hidden.
+  private var notes: [DigitSet]
+
   /// Starts a game on `puzzle`, with no digits placed yet.
   public init(puzzle: Grid, difficulty: Difficulty) {
     self.puzzle = puzzle
     self.difficulty = difficulty
     self.entries = Grid()
+    self.notes = Array(repeating: DigitSet(), count: 81)
   }
 
   /// What the cell at `position` holds.
@@ -29,6 +35,14 @@ public struct Game: Hashable, Codable, Sendable {
     if let entry = entries[position] { return .entry(entry) }
 
     return .empty
+  }
+
+  /// The notes the player can see at `position`.
+  ///
+  /// Only an empty cell shows its notes: under a placed digit they are kept but hidden,
+  /// and givens never have any.
+  public func notes(at position: Position) -> DigitSet {
+    cell(at: position) == .empty ? notes[position.index] : DigitSet()
   }
 
   /// The grid as the player sees it: the givens plus the player's digits.
@@ -49,11 +63,13 @@ public struct Game: Hashable, Codable, Sendable {
 
   /// Whether the player has work they would lose by starting over.
   ///
-  /// True when at least one of the player's digits is on the board and the puzzle isn't
-  /// solved. An untouched game (or one whose digits were all cleared) and a solved game
+  /// True when the player has placed a digit or taken a note and the puzzle isn't
+  /// solved. An untouched game (or one where everything was cleared) and a solved game
   /// can be replaced without asking.
   public var isInProgress: Bool {
-    entries.filledCount > 0 && isSolved == false
+    let hasWork = entries.filledCount > 0 || notes.contains { $0.isEmpty == false }
+
+    return hasWork && isSolved == false
   }
 
   /// Places `digit` at `position`, replacing any digit the player put there before.
@@ -67,15 +83,33 @@ public struct Game: Hashable, Codable, Sendable {
     entries[position] = digit
   }
 
-  /// Clears the digit the player put at `position`.
+  /// Clears the digit the player put at `position`, bringing its notes back; in a cell
+  /// without a digit, removes the notes instead.
   ///
-  /// Clearing an empty cell does nothing.
+  /// Clearing a cell with neither does nothing.
   /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given, or
   ///   ``MoveError/gameIsOver`` if the puzzle is solved. The game is unchanged.
   public mutating func clear(at position: Position) throws(MoveError) {
     try ensureEditable(position)
 
-    entries[position] = nil
+    if entries[position] != nil {
+      entries[position] = nil
+    } else {
+      notes[position.index] = DigitSet()
+    }
+  }
+
+  /// Adds `digit` to the notes at `position`, or removes it if it's already there.
+  ///
+  /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given,
+  ///   ``MoveError/cellHasDigit`` if the player placed a digit there, or
+  ///   ``MoveError/gameIsOver`` if the puzzle is solved. The game is unchanged.
+  public mutating func toggleNote(_ digit: Digit, at position: Position) throws(MoveError) {
+    try ensureEditable(position)
+
+    guard entries[position] == nil else { throw .cellHasDigit }
+
+    notes[position.index].toggle(digit)
   }
 
   private func ensureEditable(_ position: Position) throws(MoveError) {
@@ -91,6 +125,9 @@ public enum MoveError: Error, Hashable, Sendable {
 
   /// The puzzle is solved, so the grid can no longer change.
   case gameIsOver
+
+  /// Notes can't change while a digit sits in the cell.
+  case cellHasDigit
 }
 
 extension Game {
@@ -140,13 +177,33 @@ extension Game {
     case puzzle
     case difficulty
     case entries
+    case notes
   }
 
-  /// Decodes a saved game, rejecting one where the player's digits sit on givens.
+  /// Encodes the game.
+  ///
+  /// Notes are written only for cells that have some, keyed like `"r1c3": "125"`.
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(puzzle, forKey: .puzzle)
+    try container.encode(difficulty, forKey: .difficulty)
+    try container.encode(entries, forKey: .entries)
+
+    let written = Position.all.filter { notes[$0.index].isEmpty == false }
+    let byCell = Dictionary(uniqueKeysWithValues: written.map { ($0.description, notes[$0.index]) })
+
+    try container.encode(byCell, forKey: .notes)
+  }
+
+  /// Decodes a saved game.
+  ///
+  /// Rejects a game where the player's digits or notes sit on givens. Games saved before
+  /// notes existed decode with no notes.
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     let puzzle = try container.decode(Grid.self, forKey: .puzzle)
     let entries = try container.decode(Grid.self, forKey: .entries)
+    let byCell = try container.decodeIfPresent([String: DigitSet].self, forKey: .notes) ?? [:]
 
     let clashes = Position.all.contains { puzzle[$0] != nil && entries[$0] != nil }
 
@@ -155,8 +212,20 @@ extension Game {
         forKey: .entries, in: container, debugDescription: "A placed digit sits on a given.")
     }
 
+    var notes = Array(repeating: DigitSet(), count: 81)
+
+    for (cell, digits) in byCell {
+      guard let position = Position(playerNotation: cell), puzzle[position] == nil else {
+        throw DecodingError.dataCorruptedError(
+          forKey: .notes, in: container, debugDescription: "Notes on a given or no cell: \(cell)")
+      }
+
+      notes[position.index] = digits
+    }
+
     self.puzzle = puzzle
     self.difficulty = try container.decode(Difficulty.self, forKey: .difficulty)
     self.entries = entries
+    self.notes = notes
   }
 }

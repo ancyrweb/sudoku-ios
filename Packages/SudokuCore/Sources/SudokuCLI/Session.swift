@@ -52,6 +52,14 @@ struct Session {
         try game.clear(at: target)
       }
 
+    case .toggleNotes(let digits, let position):
+      return edit(at: position) { game, target throws(MoveError) in
+        for digit in digits { try game.toggleNote(digit, at: target) }
+      }
+
+    case .showNotes:
+      return BoardText.renderNotes(game)
+
     case .newGame(let difficulty):
       return newGame(difficulty ?? game.difficulty)
 
@@ -108,6 +116,7 @@ struct Session {
       switch error {
       case .cellIsGiven: return "\(target) is part of the puzzle and can't be changed."
       case .gameIsOver: return "The puzzle is solved: the game is over. Type \"new\" to play again."
+      case .cellHasDigit: return "\(target) holds a digit: clear it to change its notes."
       }
     }
   }
@@ -119,10 +128,14 @@ struct Session {
       r3c5 7    place 7 in r3c5
       7         place 7 in the focused cell
       r3c5 x    clear r3c5 (also 0 or .)
-      x         clear the focused cell
+      x         clear the focused cell (a cell without a digit loses its notes)
+      r3c5 n4   add or remove 4 in r3c5's notes (n125 toggles several)
+      n4        the same, in the focused cell
+      notes     show the board with every cell's notes
       new hard  start a new game: easy, medium or hard ("new" keeps the level)
       help      show this help
       quit      leave the game
-    Your digits are shown in [brackets]. Arrows mark the focused cell's row and column.
+    Your digits are shown in [brackets], cells with notes as ∴. Arrows mark the focused
+    cell's row and column.
     """
 }

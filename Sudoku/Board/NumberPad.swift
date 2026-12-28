@@ -1,9 +1,10 @@
 import SudokuEngine
 import SwiftUI
 
-/// Digits 1–9 and an erase key.
+/// Digits 1–9, an erase key and a notes key.
 ///
-/// A single row under the board in portrait; a 3×3 block beside it in landscape.
+/// A single row under the board in portrait; a 3×3 block beside it in landscape. While
+/// the notes key is on, digits go into the focused cell's notes instead.
 struct NumberPad: View {
   /// How the keys are arranged.
   enum Arrangement {
@@ -12,6 +13,7 @@ struct NumberPad: View {
   }
 
   let arrangement: Arrangement
+  @Binding var isTakingNotes: Bool
   let onDigit: (Digit) -> Void
   let onErase: () -> Void
 
@@ -22,6 +24,7 @@ struct NumberPad: View {
       HStack(spacing: 12) {
         ForEach(Digit.all, id: \.self, content: digitKey)
         eraseKey
+        notesKey
       }
 
     case .block:
@@ -34,7 +37,10 @@ struct NumberPad: View {
           }
         }
 
-        eraseKey
+        HStack(spacing: 12) {
+          eraseKey
+          notesKey
+        }
       }
       .frame(width: 240)
     }
@@ -44,11 +50,24 @@ struct NumberPad: View {
     Button {
       onDigit(digit)
     } label: {
+      // Smaller and lighter in notes mode, like the notes themselves.
       Text(digit.description)
-        .font(.title.weight(.medium))
+        .font(isTakingNotes ? .title3 : .title.weight(.medium))
         .frame(maxWidth: .infinity, minHeight: 56)
     }
     .buttonStyle(.bordered)
+  }
+
+  private var notesKey: some View {
+    Toggle(isOn: $isTakingNotes) {
+      Label("Notes", systemImage: isTakingNotes ? "pencil.circle.fill" : "pencil")
+        .labelStyle(.iconOnly)
+        .font(.title)
+        .frame(maxWidth: .infinity, minHeight: 56)
+    }
+    .toggleStyle(.button)
+    .buttonStyle(.bordered)
+    .accessibilityHint("Digits go into the cell's notes while this is on")
   }
 
   private var eraseKey: some View {
@@ -63,9 +82,13 @@ struct NumberPad: View {
 }
 
 #Preview("Row") {
-  NumberPad(arrangement: .row, onDigit: { _ in }, onErase: {})
+  @Previewable @State var isTakingNotes = false
+
+  NumberPad(arrangement: .row, isTakingNotes: $isTakingNotes, onDigit: { _ in }, onErase: {})
 }
 
 #Preview("Block") {
-  NumberPad(arrangement: .block, onDigit: { _ in }, onErase: {})
+  @Previewable @State var isTakingNotes = true
+
+  NumberPad(arrangement: .block, isTakingNotes: $isTakingNotes, onDigit: { _ in }, onErase: {})
 }

@@ -275,3 +275,65 @@ struct NewGameCommandTests {
     #expect(firstLine == "    Medium")
   }
 }
+
+struct NotesCommandTests {
+  let empty = Position(row: 0, column: 2)!
+  let given = Position(row: 0, column: 0)!
+
+  @Test func parsesNoteToggles() {
+    #expect(Command(parsing: "r1c3 n4") == .toggleNotes([Digit(4)!], at: empty))
+    #expect(Command(parsing: "n125") == .toggleNotes([Digit(1)!, Digit(2)!, Digit(5)!], at: nil))
+    #expect(Command(parsing: "notes") == .showNotes)
+    #expect(Command(parsing: "n4x") == nil)
+    #expect(Command(parsing: "n0") == nil)
+  }
+
+  @Test func togglesNotesAndShowsThemInTheStatus() {
+    var session = Session.sample()
+
+    #expect(session.handle(.toggleNotes([Digit(1)!, Digit(2)!], at: empty)) == nil)
+
+    #expect(session.game.notes(at: empty) == [Digit(1)!, Digit(2)!])
+    #expect(BoardText.status(session.game, focus: empty) == "r1c3: empty, notes 1 2")
+  }
+
+  @Test func marksCellsWithNotesOnTheBoard() {
+    var session = Session.sample()
+    _ = session.handle(.toggleNotes([Digit(1)!], at: empty))
+
+    let firstRow = BoardText.render(session.game, focus: nil).split(separator: "\n")[3]
+
+    #expect(firstRow == "  1 | 5  3  ∴ | ·  7  · | ·  ·  · |")
+  }
+
+  @Test func explainsRefusedNotes() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(4)!, at: empty))
+
+    #expect(session.handle(.toggleNotes([Digit(1)!], at: empty))?.contains("holds a digit") == true)
+    #expect(
+      session.handle(.toggleNotes([Digit(1)!], at: given))?.contains("part of the puzzle") == true)
+  }
+
+  @Test func drawsEveryNoteInItsOwnSpot() throws {
+    var game = Game.sample
+    try game.toggleNote(Digit(1)!, at: empty)
+    try game.toggleNote(Digit(5)!, at: empty)
+    try game.toggleNote(Digit(9)!, at: empty)
+    try game.place(Digit(6)!, at: Position(row: 0, column: 3)!)
+
+    let lines = BoardText.renderNotes(game).split(separator: "\n").map(String.init)
+
+    #expect(lines[0] == "+-----------+-----------+-----------+")
+    #expect(lines[1] == "|        1..|        ...|... ... ...|")
+    #expect(lines[2] == "| 5   3  .5.|[6]  7  ...|... ... ...|")
+    #expect(lines[3].hasPrefix("|        ..9|"))
+    #expect(Set(lines.map(\.count)) == [37])
+  }
+
+  @Test func showNotesReturnsTheNotesBoard() {
+    var session = Session.sample()
+
+    #expect(session.handle(.showNotes) == BoardText.renderNotes(.sample))
+  }
+}

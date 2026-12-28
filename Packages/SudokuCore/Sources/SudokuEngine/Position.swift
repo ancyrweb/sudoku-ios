@@ -70,4 +70,16 @@ public struct Position: Hashable, Codable, Sendable, CustomStringConvertible {
 
   /// 1-based, like "r1c1" for the top-left cell, as a player would say it.
   public var description: String { "r\(row + 1)c\(column + 1)" }
+
+  /// Parses a cell written like ``description``: `r3c5`, row then column, both 1-based.
+  public init?(playerNotation text: String) {
+    let text = text.lowercased()
+
+    guard text.count == 4, text.first == "r", text.dropFirst(2).first == "c",
+      let row = text.dropFirst(1).first?.wholeNumberValue,
+      let column = text.dropFirst(3).first?.wholeNumberValue
+    else { return nil }
+
+    self.init(row: row - 1, column: column - 1)
+  }
 }
