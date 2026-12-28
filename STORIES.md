@@ -88,8 +88,10 @@ Size: **S** = an evening, **M** = a couple of sessions, **L** = more.
 
 **Acceptance criteria**
 - At any time, the player can start a new game and choose Easy, Medium or Hard.
-- Harder levels start with fewer givens (rough targets, to tune by playing):
-  Easy ~40, Medium ~33, Hard ~27.
+- Harder levels never start with more givens than easier ones (to tune by playing):
+  Easy at least 36, Medium at least 28, Hard as few as the puzzle allows. (Until S11
+  the givens were the whole level, with rough targets of Easy ~40, Medium ~33,
+  Hard ~27.)
 - The player can always see the difficulty of the current game.
 - If the current game is in progress (at least one digit placed, not solved), the
   player must confirm before it is replaced. Backing out keeps the current game as is.
@@ -220,3 +222,5 @@ These are technical guidelines, not part of the stories themselves.
 - **S8:** notes are hidden, not deleted, under a placed digit.
 - **S10:** conflicts flag every cell involved, givens included.
 - **S11:** puzzles needing guesswork are never offered, at any level.
+- **S11:** levels also keep a floor of givens (Easy 36, Medium 28), so an Easy board
+  is quick to read; the techniques alone left Easy puzzles with about 24.

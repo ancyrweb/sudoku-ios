@@ -62,13 +62,19 @@ struct SolverTests {
 }
 
 struct GeneratorTests {
-  @Test(arguments: [40, 33, 27])
-  func puzzlesHaveExactlyOneSolution(givens: Int) {
-    for seed in UInt64(1)...5 {
+  static let levels: [ClosedRange<Technique>] = [
+    .nakedSingle ... .hiddenSingle, .pointing ... .hiddenPair, .nakedTriple ... .xWing,
+  ]
+
+  @Test(arguments: levels)
+  func puzzlesNeedATechniqueOfTheirRatingAndHaveOneSolution(rating: ClosedRange<Technique>) {
+    for seed in UInt64(1)...3 {
       var rng = SeededGenerator(seed: seed)
 
-      let generated = Generator.generate(givens: givens, using: &rng)
+      let generated = Generator.generate(rated: rating, using: &rng)
 
+      let hardest = Grader.hardestTechnique(toSolve: generated.puzzle)
+      #expect(hardest.map(rating.contains) == true)
       #expect(generated.solution.isSolved)
       #expect(Solver.countSolutions(of: generated.puzzle) == 1)
       #expect(Solver.solve(generated.puzzle) == generated.solution)
@@ -78,7 +84,7 @@ struct GeneratorTests {
   @Test func givensComeFromTheSolution() {
     var rng = SeededGenerator(seed: 7)
 
-    let generated = Generator.generate(givens: 33, using: &rng)
+    let generated = Generator.generate(rated: .pointing ... .hiddenPair, using: &rng)
 
     for position in Position.all {
       if let given = generated.puzzle[position] {
@@ -87,33 +93,27 @@ struct GeneratorTests {
     }
   }
 
-  @Test func reachesReachableTargetsExactly() {
-    for seed in UInt64(1)...5 {
-      var rng = SeededGenerator(seed: seed)
-
-      #expect(Generator.generate(givens: 40, using: &rng).puzzle.filledCount == 40)
-      #expect(Generator.generate(givens: 33, using: &rng).puzzle.filledCount == 33)
-    }
-  }
-
-  @Test func clampsTheTarget() {
+  @Test func keepsTheFloorOfGivens() {
     var rng = SeededGenerator(seed: 3)
 
-    #expect(Generator.generate(givens: 200, using: &rng).puzzle.filledCount == 81)
+    let generated = Generator.generate(
+      rated: .nakedSingle ... .hiddenSingle, keeping: 40, using: &rng)
 
-    let sparse = Generator.generate(givens: 0, using: &rng).puzzle
-    #expect(sparse.filledCount >= Generator.minimumGivens)
-    #expect(Solver.countSolutions(of: sparse) == 1)
+    #expect(generated.puzzle.filledCount == 40)
+    #expect(
+      Generator.generate(rated: .nakedSingle ... .xWing, keeping: 81, using: &rng).puzzle
+        .filledCount == 81)
   }
 
   @Test func sameSeedSamePuzzleOtherwiseDifferent() {
     var first = SeededGenerator(seed: 42)
     var again = SeededGenerator(seed: 42)
     var other = SeededGenerator(seed: 43)
+    let rating = Technique.pointing ... .hiddenPair
 
-    let puzzle = Generator.generate(givens: 33, using: &first)
+    let puzzle = Generator.generate(rated: rating, using: &first)
 
-    #expect(Generator.generate(givens: 33, using: &again) == puzzle)
-    #expect(Generator.generate(givens: 33, using: &other) != puzzle)
+    #expect(Generator.generate(rated: rating, using: &again) == puzzle)
+    #expect(Generator.generate(rated: rating, using: &other) != puzzle)
   }
 }

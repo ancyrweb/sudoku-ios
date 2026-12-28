@@ -3,32 +3,29 @@ import SudokuGame
 
 /// Times the generator, to check that a new puzzle is ready in about a second.
 enum Bench {
-  /// The targets worth watching: the givens of each level.
-  static let targets = Difficulty.allCases.map(\.givens)
-
-  /// Generates `count` puzzles per target and describes the timings and givens.
+  /// Generates `count` puzzles per level and describes the timings and givens.
   static func run(count: Int, using rng: inout some RandomNumberGenerator) -> String {
-    var lines = ["givens  puzzles  avg ms  max ms  givens reached (min/avg/max)"]
+    var lines = ["level   puzzles  avg ms  max ms  givens (min/avg/max)"]
 
-    for target in targets {
+    for level in Difficulty.allCases {
       var durations: [Duration] = []
       var reached: [Int] = []
 
       for _ in 0..<count {
         let clock = ContinuousClock()
-        var puzzle: GeneratedPuzzle?
+        var game: Game?
 
-        durations.append(clock.measure { puzzle = Generator.generate(givens: target, using: &rng) })
-        reached.append(puzzle!.puzzle.filledCount)
+        durations.append(clock.measure { game = Game.generate(level, using: &rng) })
+        reached.append(game!.puzzle.filledCount)
       }
 
-      lines.append(row(target: target, durations: durations, reached: reached))
+      lines.append(row(level: level, durations: durations, reached: reached))
     }
 
     return lines.joined(separator: "\n")
   }
 
-  private static func row(target: Int, durations: [Duration], reached: [Int]) -> String {
+  private static func row(level: Difficulty, durations: [Duration], reached: [Int]) -> String {
     let milliseconds = durations.map {
       Double($0.components.attoseconds) / 1e15 + Double($0.components.seconds) * 1000
     }
@@ -36,7 +33,7 @@ enum Bench {
     let averageReached = Double(reached.reduce(0, +)) / Double(reached.count)
 
     return [
-      pad(target, 6),
+      level.name.padding(toLength: 6),
       pad(reached.count, 9),
       pad(average.formatted(decimals: 1), 8),
       pad(milliseconds.max()!.formatted(decimals: 1), 8),
@@ -44,10 +41,18 @@ enum Bench {
     ].joined()
   }
 
+  /// Right-aligns `value` in `width` characters.
   private static func pad(_ value: some CustomStringConvertible, _ width: Int) -> String {
     let text = value.description
 
     return String(repeating: " ", count: max(0, width - text.count)) + text
+  }
+}
+
+extension String {
+  /// The text left-aligned in `length` characters, without Foundation.
+  fileprivate func padding(toLength length: Int) -> String {
+    self + String(repeating: " ", count: max(0, length - count))
   }
 }
 

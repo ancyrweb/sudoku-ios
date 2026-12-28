@@ -169,9 +169,12 @@ struct NewGameTests {
     let game = Game.generate(difficulty, using: &rng)
 
     #expect(game.difficulty == difficulty)
-    #expect(game.puzzle.filledCount == difficulty.givens)
+    #expect(game.puzzle.filledCount >= difficulty.fewestGivens)
     #expect(game.board == game.puzzle)
     #expect(Solver.countSolutions(of: game.puzzle) == 1)
+
+    let hardest = Grader.hardestTechnique(toSolve: game.puzzle)
+    #expect(hardest.map(difficulty.techniques.contains) == true)
   }
 
   @Test func twoGamesInARowAreDifferent() async {
@@ -181,9 +184,16 @@ struct NewGameTests {
     #expect(first.puzzle != second.puzzle)
   }
 
-  @Test func harderLevelsHaveFewerGivens() {
-    #expect(Difficulty.easy.givens > Difficulty.medium.givens)
-    #expect(Difficulty.medium.givens > Difficulty.hard.givens)
+  @Test func harderLevelsNeedHarderTechniquesAndKeepFewerGivens() {
+    let levels = Difficulty.allCases
+
+    for (easier, harder) in zip(levels, levels.dropFirst()) {
+      #expect(easier.techniques.upperBound < harder.techniques.lowerBound)
+      #expect(easier.fewestGivens > harder.fewestGivens)
+    }
+
+    #expect(levels.first?.techniques.lowerBound == Technique.allCases.first)
+    #expect(levels.last?.techniques.upperBound == Technique.allCases.last)
   }
 
   @Test func levelsHaveNames() {

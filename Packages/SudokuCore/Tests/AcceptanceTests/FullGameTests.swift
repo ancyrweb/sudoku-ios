@@ -107,8 +107,8 @@ struct FullGameTests {
 
   @Test("Choosing a level, and starting over only when nothing would be lost")
   func choosesALevelAndStartsOver() async throws {
-    // S6 — each level starts with its own number of givens, fewer when harder,
-    // and the game always tells which level it is.
+    // S6 — harder levels never start with more givens, and the game always tells which
+    // level it is.
     var easy = await Game.generate(.easy)
     let medium = await Game.generate(.medium)
     let hard = await Game.generate(.hard)
@@ -117,7 +117,7 @@ struct FullGameTests {
     #expect(medium.difficulty == .medium)
     #expect(hard.difficulty == .hard)
     #expect(easy.puzzle.filledCount > medium.puzzle.filledCount)
-    #expect(medium.puzzle.filledCount > hard.puzzle.filledCount)
+    #expect(medium.puzzle.filledCount >= hard.puzzle.filledCount)
 
     // An untouched game can be replaced without asking.
     #expect(easy.isInProgress == false)
@@ -271,5 +271,30 @@ struct FullGameTests {
     try game.toggleNote(Digit(5)!, at: r1c3)
 
     #expect(game.conflicts.isEmpty)
+  }
+
+  @Test("Levels that match the reasoning a puzzle needs")
+  func levelsMatchTheReasoning() async throws {
+    let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")
+    var ratings: [Difficulty: Technique] = [:]
+
+    // S11 — each level's puzzle is solved by logic alone, and its hardest step belongs
+    // to that level: never easier, never harder, never a guess.
+    for level in Difficulty.allCases {
+      let game = await Game.generate(level)
+      let hardest = try #require(Grader.hardestTechnique(toSolve: game.puzzle))
+
+      #expect(level.techniques.contains(hardest), "\(level.name): \(hardest.name)")
+      ratings[level] = hardest
+    }
+
+    #expect(ratings[.easy]! < ratings[.medium]!)
+    #expect(ratings[.medium]! < ratings[.hard]!)
+
+    // A saved game keeps the level it was started at.
+    let saved = SavedGames(store: FileGameStore(url: file))
+    try saved.save(await Game.generate(.hard))
+
+    #expect(saved.load()?.difficulty == .hard)
   }
 }

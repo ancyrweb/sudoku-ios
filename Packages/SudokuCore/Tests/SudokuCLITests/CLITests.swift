@@ -187,14 +187,15 @@ extension LaunchTests {
 }
 
 struct BenchTests {
-  @Test func reportsOneLinePerTarget() {
+  @Test func reportsOneLinePerLevel() {
     var rng = SeededGenerator(seed: 5)
 
     let lines = Bench.run(count: 2, using: &rng).split(separator: "\n")
 
-    #expect(lines.count == 1 + Bench.targets.count)
-    #expect(lines[1].hasPrefix("    40        2"))
-    #expect(lines[1].hasSuffix("40/40.0/40"))
+    #expect(lines.count == 1 + Difficulty.allCases.count)
+    #expect(lines[1].hasPrefix("Easy          2"))
+    #expect(lines[1].hasSuffix("36/36.0/36"))
+    #expect(lines[3].hasPrefix("Hard          2"))
   }
 }
 
@@ -217,7 +218,7 @@ struct NewGameCommandTests {
 
     #expect(message == "New Hard game.")
     #expect(session.game.difficulty == .hard)
-    #expect(session.game.puzzle.filledCount == Difficulty.hard.givens)
+    #expect(session.game.puzzle != Game.sample.puzzle)
     #expect(session.focus == nil)
   }
 

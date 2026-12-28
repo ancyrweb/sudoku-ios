@@ -63,6 +63,9 @@ Warnings as errors: on for the app (Xcode build settings). For the package it is
 passed on the command line, because Xcode builds package dependencies with
 `-suppress-warnings`, which conflicts with setting it in `Package.swift`.
 
+`SudokuEngine` is compiled with `-O` even in debug (`Package.swift`): grading puzzles is
+about 30 times slower without, enough to make a Hard puzzle take seconds.
+
 ## Code style
 
 - `swift-format` with `.swift-format` at the root: 2-space indentation, 100 columns.

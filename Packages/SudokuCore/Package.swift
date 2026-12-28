@@ -27,7 +27,9 @@ let package = Package(
     .executable(name: "sudoku", targets: ["SudokuCLI"]),
   ],
   targets: [
-    .target(name: "SudokuEngine", swiftSettings: strictSettings),
+    // Optimized even in debug: grading puzzles is about 30 times slower without, which
+    // makes a Hard puzzle take seconds when the app or the tests run a debug build.
+    .target(name: "SudokuEngine", swiftSettings: strictSettings + [.unsafeFlags(["-O"])]),
     .target(
       name: "SudokuGame", dependencies: ["SudokuEngine"], swiftSettings: strictSettings),
     .target(

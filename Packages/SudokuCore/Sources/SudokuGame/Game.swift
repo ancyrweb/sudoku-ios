@@ -138,12 +138,15 @@ public enum MoveError: Error, Hashable, Sendable {
 extension Game {
   /// Starts a game at `difficulty` on a newly generated puzzle with a single solution.
   ///
+  /// The puzzle is solvable by logic alone, and its hardest step is one of the level's
+  /// ``Difficulty/techniques``.
   /// Pass a ``SeededGenerator`` to get the same puzzle every time.
   public static func generate(
     _ difficulty: Difficulty,
     using rng: inout some RandomNumberGenerator
   ) -> Game {
-    let generated = Generator.generate(givens: difficulty.givens, using: &rng)
+    let generated = Generator.generate(
+      rated: difficulty.techniques, keeping: difficulty.fewestGivens, using: &rng)
 
     return Game(puzzle: generated.puzzle, difficulty: difficulty)
   }

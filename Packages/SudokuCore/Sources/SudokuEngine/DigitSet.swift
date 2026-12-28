@@ -71,8 +71,9 @@ public struct DigitSet: Hashable, Sendable, Sequence, ExpressibleByArrayLiteral 
     Digit.all.filter(contains).makeIterator()
   }
 
-  private init(bits: UInt16) {
-    self.bits = bits
+  /// A set from its raw bits (bit `d` for digit `d`), for fast scans inside the engine.
+  init(bits: UInt16) {
+    self.bits = bits & 0b11_1111_1110
   }
 
   private static func bit(_ digit: Digit) -> UInt16 { 1 << digit.rawValue }
