@@ -400,6 +400,37 @@ struct FullGameTests {
     #expect(session.isComplete)
     #expect(session.completedSteps == 5)
     #expect(session.mistakes == 1)
+
+    // S19 — the lesson is now learnt, and that is still known the next time.
+    let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "learning.json")
+    let saved = SavedLearning(store: FileGameStore(url: file))
+    var progress = saved.load()
+
+    #expect(progress.hasLearnt(lesson) == false)
+
+    progress.record(session)
+    try saved.save(progress)
+
+    #expect(saved.load().learntLessons == [lesson])
+    #expect(saved.load().record(for: lesson)?.fewestMistakes == 1)
+
+    // Following it again adds to the record and keeps the best go.
+    var again = lesson.start(practice: 0, using: &rng)
+    try again.advance()
+    try again.advance()
+
+    guard case .exercise(let exercise) = again.current, let single = exercise.solutions.first
+    else {
+      Issue.record("The lesson should end on an exercise")
+      return
+    }
+
+    try again.answer(single.digit, at: single.position)
+    try again.advance()
+    progress.record(again)
+
+    #expect(progress.record(for: lesson)?.completions == 2)
+    #expect(progress.record(for: lesson)?.fewestMistakes == 0)
   }
 
   @Test("Levels that match the reasoning a puzzle needs")

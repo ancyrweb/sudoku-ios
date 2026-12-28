@@ -119,7 +119,9 @@ Detailed behaviour: [STORIES.md](STORIES.md).
   author.
 
 ### 1.14 Lessons
-- From the home screen I can follow a lesson on a solving technique: an explanation,
+- A "Learn" page, reached from the home screen, lists the lessons and shows which ones
+  I've learnt, how many times, and my best go.
+- From there I can follow a lesson on a solving technique: an explanation,
   an example on a board, then exercises that tell me why my answer is right or wrong.
 - The first lesson is the naked single. Other techniques can follow the same pattern.
 

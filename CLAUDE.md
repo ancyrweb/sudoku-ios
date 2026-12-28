@@ -11,7 +11,8 @@ Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
     No I/O, deterministic (inject randomness).
   - `SudokuGame`: the game session (`Game`): commands, queries, state. Depends only
     on `SudokuEngine`. Also the lessons (`Learning/`: `Lesson`, `Exercise`,
-    `LessonSession`): their words and the judging of answers. Ports (protocols) for anything external, like persistence
+    `LessonSession`): their words and the judging of answers, and what the player has
+    learnt (`LearningProgress`, kept by `SavedLearning`). Ports (protocols) for anything external, like persistence
     (`GameStore`), with the rules around them (`SavedGames`).
   - `SudokuStorage`: adapters for those ports (`FileGameStore`). The only code that
     touches the disk.

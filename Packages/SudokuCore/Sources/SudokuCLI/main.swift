@@ -68,7 +68,15 @@ func play(_ game: Game, using rng: some RandomNumberGenerator) {
   play(&session)
 }
 
-func learn(_ classroom: inout Classroom) {
+let savedLearning = SavedLearning(
+  store: FileGameStore.applicationSupport(fileName: "cli-learning.json"))
+
+func learn(using rng: inout some RandomNumberGenerator) {
+  var classroom = Classroom(
+    lesson: Lesson.nakedSingle.start(using: &rng), progress: savedLearning.load())
+
+  print(Classroom.catalog(classroom.progress))
+  print()
   print(Classroom.help)
 
   while classroom.isOver == false {
@@ -84,6 +92,12 @@ func learn(_ classroom: inout Classroom) {
       print()
       print(message)
     }
+  }
+
+  do {
+    try savedLearning.save(classroom.progress)
+  } catch {
+    print("Couldn't save your progress: \(error.localizedDescription)")
   }
 
   print()
@@ -104,13 +118,11 @@ case .play(let difficulty, nil):
 
 case .learn(let seed?):
   var rng = SeededGenerator(seed: seed)
-  var classroom = Classroom(lesson: Lesson.nakedSingle.start(using: &rng))
-  learn(&classroom)
+  learn(using: &rng)
 
 case .learn(nil):
   var rng = SystemRandomNumberGenerator()
-  var classroom = Classroom(lesson: Lesson.nakedSingle.start(using: &rng))
-  learn(&classroom)
+  learn(using: &rng)
 
 case .bench(let count):
   var rng = SystemRandomNumberGenerator()

@@ -544,7 +544,8 @@ struct ClassroomTests {
   static func classroom(seed: UInt64 = 5) -> Classroom {
     var rng = SeededGenerator(seed: seed)
 
-    return Classroom(lesson: Lesson.nakedSingle.start(practice: 1, using: &rng))
+    return Classroom(
+      lesson: Lesson.nakedSingle.start(practice: 1, using: &rng), progress: LearningProgress())
   }
 
   /// The classroom moved to its first exercise, which points at a cell.
@@ -663,7 +664,10 @@ struct ClassroomTests {
     _ = classroom.handle("")
 
     #expect(classroom.isOver)
-    #expect(classroom.screen == "Lesson complete: Naked Single, with 1 mistake. Well done.")
+    #expect(
+      classroom.screen.hasPrefix("Lesson complete: Naked Single, with 1 mistake. Well done.\n"))
+    #expect(classroom.screen.hasSuffix("  Naked Single: Completed once, with 1 mistake."))
+    #expect(classroom.progress.hasLearnt(.nakedSingle))
     #expect(classroom.handle("") == "The lesson is complete.")
     #expect(classroom.handle("r1c1 5") == "The lesson is complete.")
   }
@@ -682,7 +686,17 @@ struct ClassroomTests {
     _ = classroom.handle("\(found.position) \(found.digit)")
     _ = classroom.handle("")
 
-    #expect(classroom.screen == "Lesson complete: Naked Single, with 0 mistakes. Well done.")
+    #expect(
+      classroom.screen.hasPrefix("Lesson complete: Naked Single, with 0 mistakes. Well done.\n"))
+  }
+
+  @Test func listsTheLessonsAndWhatWasLearnt() throws {
+    let (classroom, _) = try Self.atTheGuidedExercise()
+
+    #expect(
+      Classroom.catalog(classroom.progress)
+        == "Lessons learnt: 0 of 1\n  Naked Single: Not learnt yet.")
+    #expect(classroom.progress == LearningProgress())  // nothing is recorded on the way
   }
 
   @Test func helpsAndRejectsWhatItDoesntKnow() {

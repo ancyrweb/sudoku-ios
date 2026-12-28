@@ -4,7 +4,11 @@ import SudokuEngine
 ///
 /// The words live here, not in a front end, so every front end teaches the same thing.
 /// ``start(practice:using:)`` turns a lesson into something to go through.
-public struct Lesson: Hashable, Sendable {
+public struct Lesson: Hashable, Sendable, Identifiable {
+  /// A name for the lesson that never changes, like "naked-single": what the player's
+  /// progress is filed under.
+  public let id: String
+
   /// The technique the lesson teaches.
   public let technique: Technique
 
@@ -22,6 +26,7 @@ public struct Lesson: Hashable, Sendable {
 
   /// The first technique to learn: a cell with one candidate left.
   public static let nakedSingle = Lesson(
+    id: "naked-single",
     technique: .nakedSingle,
     title: "Naked Single",
     summary: "A cell that can only hold one digit.",

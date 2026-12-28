@@ -16,8 +16,11 @@ struct HomeScreen: View {
   /// Starts a new game at the given level, without asking: this screen asks first.
   let onNewGame: (Difficulty) -> Void
 
-  /// Opens a lesson.
-  let onLearn: (Lesson) -> Void
+  /// How many lessons the player has learnt.
+  let learntCount: Int
+
+  /// Opens the learning page.
+  let onLearn: () -> Void
 
   /// The level of a new game waiting for the player to confirm losing the saved one.
   @State private var pendingNewGame: Difficulty?
@@ -123,36 +126,29 @@ struct HomeScreen: View {
   }
 
   private var lessons: some View {
-    VStack(spacing: 12) {
-      Text("Learn")
-        .font(.headline)
-        .foregroundStyle(.secondary)
+    Button(action: onLearn) {
+      HStack(spacing: 12) {
+        Image(systemName: "graduationcap")
+          .font(.title2)
 
-      ForEach(Lesson.all, id: \.technique) { lesson in
-        Button {
-          onLearn(lesson)
-        } label: {
-          HStack(spacing: 12) {
-            Image(systemName: "graduationcap")
-              .font(.title2)
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Learn")
+            .font(.title3.weight(.medium))
 
-            VStack(alignment: .leading, spacing: 2) {
-              Text(lesson.title)
-                .font(.title3.weight(.medium))
-
-              Text(lesson.summary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-          }
-          .padding(.horizontal, 8)
-          .frame(maxWidth: .infinity, minHeight: 56)
+          Text("\(learntCount) of \(Lesson.all.count) techniques learnt")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
-        .buttonStyle(.bordered)
+
+        Spacer()
+
+        Image(systemName: "chevron.right")
+          .foregroundStyle(.tertiary)
       }
+      .padding(.horizontal, 8)
+      .frame(maxWidth: .infinity, minHeight: 56)
     }
+    .buttonStyle(.bordered)
   }
 
   /// Starts a new game, or asks first if the saved one would lose progress.
@@ -167,10 +163,12 @@ struct HomeScreen: View {
 
 #Preview("First launch") {
   HomeScreen(
-    saved: nil, isPreparing: false, onContinue: {}, onNewGame: { _ in }, onLearn: { _ in })
+    saved: nil, isPreparing: false, onContinue: {}, onNewGame: { _ in }, learntCount: 0,
+    onLearn: {})
 }
 
 #Preview("Coming back") {
   HomeScreen(
-    saved: .sample, isPreparing: false, onContinue: {}, onNewGame: { _ in }, onLearn: { _ in })
+    saved: .sample, isPreparing: false, onContinue: {}, onNewGame: { _ in }, learntCount: 1,
+    onLearn: {})
 }

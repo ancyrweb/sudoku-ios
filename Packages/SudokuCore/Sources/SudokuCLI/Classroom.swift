@@ -10,8 +10,14 @@ struct Classroom {
   /// The lesson being followed.
   private(set) var lesson: LessonSession
 
-  init(lesson: LessonSession) {
+  /// What the player has learnt so far, this lesson included once it is complete.
+  ///
+  /// The caller saves it.
+  private(set) var progress: LearningProgress
+
+  init(lesson: LessonSession, progress: LearningProgress) {
     self.lesson = lesson
+    self.progress = progress
   }
 
   /// Whether the lesson is complete, so there is nothing left to ask.
@@ -22,7 +28,8 @@ struct Classroom {
     guard let step = lesson.current else {
       let mistakes = lesson.mistakes == 1 ? "1 mistake" : "\(lesson.mistakes) mistakes"
 
-      return "Lesson complete: \(lesson.lesson.title), with \(mistakes). Well done."
+      return "Lesson complete: \(lesson.lesson.title), with \(mistakes). Well done.\n"
+        + Self.catalog(progress)
     }
 
     let title =
@@ -71,6 +78,8 @@ struct Classroom {
   private mutating func advance() -> String? {
     do throws(LessonError) {
       try lesson.advance()
+      progress.record(lesson)  // only once the lesson is complete
+
       return nil
     } catch {
       return Self.explain(error)
@@ -113,6 +122,18 @@ struct Classroom {
     }
 
     return BoardText.renderGrid(game, focus: single?.position ?? focus)
+  }
+
+  /// The lessons there are, and what the player has done with each.
+  static func catalog(_ progress: LearningProgress) -> String {
+    let lines = Lesson.all.map { lesson in
+      let status = progress.record(for: lesson)?.summary ?? "Not learnt yet"
+
+      return "  \(lesson.title): \(status)."
+    }
+
+    return (["Lessons learnt: \(progress.learntLessons.count) of \(Lesson.all.count)"] + lines)
+      .joined(separator: "\n")
   }
 
   private static let pressEnter = "Press Enter to go on."

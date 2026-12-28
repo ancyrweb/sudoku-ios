@@ -1,3 +1,4 @@
+import Foundation
 import SudokuEngine
 import Testing
 
@@ -295,5 +296,125 @@ struct LessonSessionTests {
     #expect(session.canAdvance == false)
     #expect(throws: LessonError.lessonIsOver) { try session.advance() }
     #expect(throws: LessonError.lessonIsOver) { try session.answer(Digit(5)!, at: cell("r5c5")) }
+  }
+}
+
+/// A complete session of the naked-single lesson, after `mistakes` wrong answers.
+private func completed(mistakes: Int) throws -> LessonSession {
+  var session = LessonSession(
+    lesson: .nakedSingle, steps: [.exercise(Exercise(board: sample, target: nil))])
+
+  for _ in 0..<mistakes { try session.answer(Digit(4)!, at: cell("r5c5")) }
+
+  try session.answer(Digit(5)!, at: cell("r5c5"))
+  try session.advance()
+
+  return session
+}
+
+struct LearningProgressTests {
+  @Test func nothingIsLearntAtFirst() {
+    let progress = LearningProgress()
+
+    #expect(progress.hasLearnt(.nakedSingle) == false)
+    #expect(progress.record(for: .nakedSingle) == nil)
+    #expect(progress.learntLessons.isEmpty)
+  }
+
+  @Test func aCompletedLessonIsLearnt() throws {
+    var progress = LearningProgress()
+
+    let recorded = progress.record(try completed(mistakes: 2))
+
+    #expect(recorded)
+    #expect(progress.hasLearnt(.nakedSingle))
+    #expect(progress.learntLessons == [.nakedSingle])
+    #expect(progress.record(for: .nakedSingle)?.completions == 1)
+    #expect(progress.record(for: .nakedSingle)?.fewestMistakes == 2)
+  }
+
+  @Test func anUnfinishedLessonIsIgnored() {
+    var progress = LearningProgress()
+    var rng = SeededGenerator(seed: 1)
+
+    let recorded = progress.record(Lesson.nakedSingle.start(using: &rng))
+
+    #expect(recorded == false)
+    #expect(progress == LearningProgress())
+  }
+
+  @Test func followingALessonAgainKeepsTheBestGo() throws {
+    var progress = LearningProgress()
+    progress.record(try completed(mistakes: 2))
+
+    progress.record(try completed(mistakes: 0))
+    progress.record(try completed(mistakes: 5))
+
+    #expect(progress.record(for: .nakedSingle)?.completions == 3)
+    #expect(progress.record(for: .nakedSingle)?.fewestMistakes == 0)
+  }
+
+  @Test(arguments: [
+    (1, 0, "Completed once, with no mistakes"),
+    (1, 1, "Completed once, with 1 mistake"),
+    (1, 4, "Completed once, with 4 mistakes"),
+    (3, 1, "Completed 3 times, at best with 1 mistake"),
+  ])
+  func saysTheRecordInWords(completions: Int, fewestMistakes: Int, summary: String) {
+    let record = LearningProgress.Record(completions: completions, fewestMistakes: fewestMistakes)
+
+    #expect(record.summary == summary)
+  }
+
+  @Test func lessonsAreFiledUnderANameThatNeverChanges() {
+    #expect(Lesson.nakedSingle.id == "naked-single")
+    #expect(Set(Lesson.all.map(\.id)).count == Lesson.all.count)
+  }
+}
+
+struct SavedLearningTests {
+  @Test func nothingSavedMeansNothingLearnt() {
+    #expect(SavedLearning(store: MemoryStore()).load() == LearningProgress())
+  }
+
+  @Test func bringsBackWhatWasLearnt() throws {
+    let saved = SavedLearning(store: MemoryStore())
+    var progress = LearningProgress()
+    progress.record(try completed(mistakes: 1))
+
+    try saved.save(progress)
+
+    #expect(saved.load() == progress)
+    #expect(saved.load().record(for: .nakedSingle)?.fewestMistakes == 1)
+  }
+
+  @Test func filesTheRecordUnderTheLessonsName() throws {
+    let store = MemoryStore()
+    var progress = LearningProgress()
+    progress.record(try completed(mistakes: 0))
+
+    try SavedLearning(store: store).save(progress)
+    let text = String(decoding: try #require(store.contents), as: UTF8.self)
+
+    #expect(text.contains(#""naked-single""#))
+    #expect(text.contains(#""version" : 1"#))
+  }
+
+  @Test(arguments: [
+    "not json at all",
+    #"{"version": 1}"#,
+    #"{"version": 99, "progress": {"records": {}}}"#,
+  ])
+  func dropsASaveThatCantBeRead(contents: String) {
+    let store = MemoryStore(Data(contents.utf8))
+
+    #expect(SavedLearning(store: store).load() == LearningProgress())
+    #expect(store.contents == nil)  // deleted, so it never gets in the way again
+  }
+
+  @Test func treatsAFailingStoreAsNothingLearnt() {
+    let saved = SavedLearning(store: MemoryStore(Data("x".utf8), failsToRead: true))
+
+    #expect(saved.load() == LearningProgress())
   }
 }

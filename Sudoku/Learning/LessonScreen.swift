@@ -8,7 +8,10 @@ import SwiftUI
 /// The lesson's content and the judging of answers come from ``LessonSession``; this
 /// screen only shows the current step and passes on what the player does.
 struct LessonScreen: View {
-  /// Goes back to the home screen.
+  /// Called once, with the session, when the player completes the lesson.
+  let onComplete: (LessonSession) -> Void
+
+  /// Goes back to the learning page.
   let onDone: () -> Void
 
   @State private var lesson: LessonSession
@@ -19,7 +22,12 @@ struct LessonScreen: View {
   /// What the lesson said about the last answer to the current exercise.
   @State private var feedback: Feedback?
 
-  init(lesson: LessonSession, onDone: @escaping () -> Void) {
+  init(
+    lesson: LessonSession,
+    onComplete: @escaping (LessonSession) -> Void,
+    onDone: @escaping () -> Void
+  ) {
+    self.onComplete = onComplete
     self.onDone = onDone
     _lesson = State(initialValue: lesson)
   }
@@ -78,7 +86,7 @@ struct LessonScreen: View {
   private var header: some View {
     HStack(spacing: 16) {
       Button(action: onDone) {
-        Label("Home", systemImage: "house")
+        Label("Lessons", systemImage: "chevron.left")
           .labelStyle(.iconOnly)
           .font(.title3)
       }
@@ -199,6 +207,8 @@ struct LessonScreen: View {
 
     focus = nil
     feedback = nil
+
+    if lesson.isComplete { onComplete(lesson) }
   }
 }
 
@@ -224,5 +234,6 @@ private struct FeedbackLabel: View {
 #Preview {
   var rng = SystemRandomNumberGenerator()
 
-  LessonScreen(lesson: Lesson.nakedSingle.start(using: &rng), onDone: {})
+  LessonScreen(
+    lesson: Lesson.nakedSingle.start(using: &rng), onComplete: { _ in }, onDone: {})
 }

@@ -324,6 +324,26 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S19 — Keep track of what I've learnt  ·  S
+
+> As a player, I want one place that lists the lessons and shows which ones I've
+> learnt, so that I know where I stand and what to learn next.
+
+**Acceptance criteria**
+- The player can see every lesson there is, and for each one whether they have learnt
+  it. Lessons are followed from there.
+- A lesson is learnt once the player has gone through it to the end. Leaving it
+  part-way changes nothing.
+- For a learnt lesson, the player also sees how many times they completed it and the
+  fewest mistakes they made in one go.
+- Following a lesson again adds to its record and keeps the best go.
+- The player sees how many lessons they have learnt out of how many there are.
+- What was learnt is kept on the device, like the saved game (S7), and independently
+  of it: starting a new game changes nothing. If it can't be read, it is dropped and
+  the player starts from nothing learnt.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -372,5 +392,7 @@ These are technical guidelines, not part of the stories themselves.
   show the current step and pass on answers.
 - **S18:** an exercise board is drawn from a valid solution but needn't have a single
   solution: it is a position to look at, not a puzzle to finish.
-- **S18:** progress in a lesson isn't kept between sessions, and finishing a lesson
-  isn't recorded.
+- **S18:** progress inside a lesson isn't kept between sessions. (Finishing one is
+  recorded since S19.)
+- **S19:** what was learnt goes through the same storage port as the saved game, in a
+  store of its own. Records are filed under the lesson's `id`, which never changes.
