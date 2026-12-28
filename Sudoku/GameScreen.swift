@@ -2,7 +2,8 @@ import SudokuEngine
 import SudokuGame
 import SwiftUI
 
-/// The game screen: the level and new-game menu, the board and the number pad.
+/// The game screen: the way home, the level, the time, hint, solve and the new-game
+/// menu, then the board and the number pad.
 struct GameScreen: View {
   @Binding var game: Game
 
@@ -11,6 +12,9 @@ struct GameScreen: View {
 
   /// Starts a new game at the given level, without asking: this screen asks first.
   let onNewGame: (Difficulty) -> Void
+
+  /// Goes back to the home screen, leaving the game as it is.
+  let onHome: () -> Void
 
   @Environment(\.scenePhase) private var scenePhase
 
@@ -84,13 +88,21 @@ struct GameScreen: View {
 
   private var header: some View {
     HStack {
+      Button(action: onHome) {
+        Label("Home", systemImage: "house")
+          .labelStyle(.iconOnly)
+          .font(.title3)
+      }
+      .disabled(isSolving)
+      .padding(.trailing, 16)
+
       Text(game.difficulty.name)
         .font(.title.weight(.semibold))
 
       Spacer()
 
       Label {
-        Text(game.elapsed, format: timeFormat)
+        Text(game.elapsed, format: game.elapsed.clockFormat)
           .monospacedDigit()
       } icon: {
         Image(systemName: "clock")
@@ -128,12 +140,6 @@ struct GameScreen: View {
       }
       .disabled(isBusy)
     }
-  }
-
-  /// Minutes and seconds, with hours from one hour on.
-  private var timeFormat: Duration.TimeFormatStyle {
-    game.elapsed < .seconds(3600)
-      ? .time(pattern: .minuteSecond) : .time(pattern: .hourMinuteSecond)
   }
 
   /// Whether time counts: the player is looking at a puzzle that is theirs to solve.
@@ -257,5 +263,5 @@ struct GameScreen: View {
 #Preview {
   @Previewable @State var game = Game.sample
 
-  GameScreen(game: $game, isPreparing: false, onNewGame: { _ in })
+  GameScreen(game: $game, isPreparing: false, onNewGame: { _ in }, onHome: {})
 }

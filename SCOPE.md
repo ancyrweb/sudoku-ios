@@ -109,6 +109,15 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Shows how long I've spent in the current game, and stops when it's solved.
 - Only counts while the game is on screen, and is saved with the game.
 
+### 1.12 Home screen
+- The app opens on a home screen that welcomes me, with a button to continue my game
+  (showing its level and time) and buttons to start a new one at each level.
+- From a game, a home button brings me back there.
+
+### 1.13 About
+- An "about" page, reached from the home screen, shows the app's name, version and
+  author.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)

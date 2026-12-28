@@ -109,7 +109,8 @@ Size: **S** = an evening, **M** = a couple of sessions, **L** = more.
 - Coming back after quitting, or after the app was closed by the system or the
   device restarted, the game is exactly as it was: the same puzzle, the player's
   digits, the difficulty and whether it was solved.
-- On the very first launch, with nothing to resume, an Easy game starts.
+- On the very first launch, with nothing to resume, an Easy game starts. (Since S16,
+  a front end that welcomes the player lets them pick the level instead.)
 - If the saved game can't be read, it is dropped and an Easy game starts. The game
   never fails because of it.
 - Progress lives on the device; no sync.
@@ -265,6 +266,36 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S16 — Be welcomed  ·  S
+
+> As a player, I want to be welcomed when I open the game and choose what to do,
+> so that I resume or start over on my own terms.
+
+**Acceptance criteria**
+- Opening the game, the player is welcomed and chooses between continuing the saved
+  game and starting a new one at Easy, Medium or Hard.
+- Continuing is only offered when there is an unsolved saved game. The player sees its
+  level and the time spent on it before deciding, and gets it back exactly as it was
+  (S7).
+- Starting a new game from there follows S6: the player must confirm if the saved game
+  is in progress.
+- With nothing to continue, as on the very first launch, the player just picks a level.
+- From a game, the player can go back to the welcome at any time. Nothing is lost, and
+  the time stops counting while they are there (S15).
+
+---
+
+## S17 — Know what I'm playing  ·  S
+
+> As a player, I want to see which version of the game I have and who made it,
+> so that I know what I'm playing.
+
+**Acceptance criteria**
+- From the welcome, the player can read the game's name, its version and its author.
+- Reading it changes nothing in the saved game.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -304,3 +335,6 @@ These are technical guidelines, not part of the stories themselves.
 - **S15:** the game has no clock: front ends tell it how much time went by. The app
   counts whole seconds while it is on screen; the CLI counts the time taken to type
   each line.
+- **S16, S17:** the welcome and the "about" belong to the app. The CLI still goes
+  straight to the game, and its usage text plays the part of the welcome. The game
+  layer is unchanged, so the acceptance test has no step for these stories.
