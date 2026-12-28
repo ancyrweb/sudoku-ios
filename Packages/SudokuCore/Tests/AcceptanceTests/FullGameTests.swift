@@ -222,7 +222,7 @@ struct FullGameTests {
     var game = Game.sample
     let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
     let r1c3 = try #require(Position(row: 0, column: 2))
-    let r3c1 = try #require(Position(row: 2, column: 0))
+    let r3c7 = try #require(Position(row: 2, column: 6))
     let five = Digit(5)!
 
     // S9 — focusing a 5 brings out the other 5s, givens and the player's alike...
@@ -235,11 +235,11 @@ struct FullGameTests {
 
     // ...and 5 in notes.
     try game.clear(at: r1c3)
-    try game.toggleNote(five, at: r3c1)
+    try game.toggleNote(five, at: r3c7)
     highlights = game.highlights(focus: r1c1)
 
     #expect(highlights.holdsDigit(r1c3) == false)  // follows the change immediately
-    #expect(game.notes(at: r3c1).contains(five) && highlights.emphasizes(note: five))
+    #expect(game.notes(at: r3c7).contains(five) && highlights.emphasizes(note: five))
 
     // An empty cell brings out no digit, though its peers still stand out (S2).
     highlights = game.highlights(focus: r1c3)
@@ -268,9 +268,45 @@ struct FullGameTests {
     // Notes never conflict, and clearing resolves a conflict at once.
     try game.place(Digit(5)!, at: r1c3)
     try game.clear(at: r1c3)
-    try game.toggleNote(Digit(5)!, at: r1c3)
+    try game.toggleNote(Digit(1)!, at: r1c3)
 
     #expect(game.conflicts.isEmpty)
+  }
+
+  @Test("Being stopped from noting an impossible digit")
+  func refusesImpossibleNotes() throws {
+    var game = Game.sample
+    let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
+    let r1c3 = try #require(Position(row: 0, column: 2))  // the solution has 4 here
+    let r2c2 = try #require(Position(row: 1, column: 1))
+    let (one, four, five) = (Digit(1)!, Digit(4)!, Digit(5)!)
+
+    // S21 — a digit that stands in the cell's row, column or box can't be noted, and
+    // the player is told which cells hold it.
+    #expect(throws: MoveError.noteIsRuledOut(five, by: [r1c1])) {
+      try game.toggleNote(five, at: r1c3)
+    }
+    #expect(game.cells(rulingOut: five, at: r1c3) == [r1c1])
+    #expect(game.notes(at: r1c3).isEmpty)
+
+    // Only the rules are checked: a wrong digit that breaks none can be noted.
+    try game.toggleNote(one, at: r1c3)
+    try game.toggleNote(four, at: r2c2)
+
+    #expect(game.notes(at: r1c3) == [one])
+
+    // The player's own digits rule notes out too. A note taken before is kept, and can
+    // always be removed, but not put back.
+    try game.place(four, at: r1c3)
+
+    #expect(game.notes(at: r2c2) == [four])
+
+    try game.toggleNote(four, at: r2c2)
+
+    #expect(game.notes(at: r2c2).isEmpty)
+    #expect(throws: MoveError.noteIsRuledOut(four, by: [r1c3])) {
+      try game.toggleNote(four, at: r2c2)
+    }
   }
 
   @Test("Getting unstuck with hints")

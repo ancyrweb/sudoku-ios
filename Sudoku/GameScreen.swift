@@ -25,6 +25,11 @@ struct GameScreen: View {
   /// UI state, kept per screen.
   @State private var isTakingNotes = false
 
+  /// The cells pointed out to the player, for holding the digit of a note just refused.
+  ///
+  /// Emptied after a moment, or by the player's next move.
+  @State private var refusedBy: Set<Position> = []
+
   /// The level of a new game waiting for the player to confirm losing the current one.
   @State private var pendingNewGame: Difficulty?
 
@@ -53,7 +58,18 @@ struct GameScreen: View {
       .padding(32)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .onChange(of: game.puzzle) { focus = nil }
+    .onChange(of: game.puzzle) {
+      focus = nil
+      refusedBy = []
+    }
+    .task(id: refusedBy) {
+      guard refusedBy.isEmpty == false else { return }
+
+      // Cancelled, and so restarted, if another note is refused meanwhile.
+      guard (try? await Task.sleep(for: .seconds(1.5))) != nil else { return }
+
+      refusedBy = []
+    }
     .alert(
       "Start a new \(pendingNewGame?.name ?? "") game?",
       isPresented: Binding(
@@ -159,7 +175,8 @@ struct GameScreen: View {
   private var isBusy: Bool { isPreparing || isSolving }
 
   private var board: some View {
-    BoardView(game: game, focus: focus, onSelect: select)
+    BoardView(game: game, focus: focus, pointedOut: refusedBy, onSelect: select)
+      .animation(.easeOut(duration: 0.2), value: refusedBy)
       .overlay {
         if isPreparing {
           ProgressView()
@@ -186,6 +203,7 @@ struct GameScreen: View {
     if position != focus { SoundPlayer.shared.play(.select) }
 
     focus = position
+    refusedBy = []
   }
 
   /// Reveals a digit and focuses its cell, so the player sees where it went.
@@ -232,12 +250,15 @@ struct GameScreen: View {
     return game.cell(at: focus).isGiven == false
   }
 
-  // The pad is disabled on givens and once solved. What the game can still refuse
+  // The pad is disabled on givens and once solved. A note the rules exclude is refused
+  // and the cells holding its digit are pointed out. What else the game can refuse
   // (notes in a cell holding a digit) is ignored: the game stays unchanged, which is
   // the rule, and the cell shows why (it holds a digit). A refused key makes no sound.
 
   private func enter(_ digit: Digit) {
     guard let focus else { return }
+
+    refusedBy = []
 
     do {
       if isTakingNotes {
@@ -247,11 +268,15 @@ struct GameScreen: View {
         try game.place(digit, at: focus)
         SoundPlayer.shared.play(.place)
       }
+    } catch MoveError.noteIsRuledOut(_, let holders) {
+      refusedBy = Set(holders)
     } catch {}
   }
 
   private func erase() {
     guard let focus else { return }
+
+    refusedBy = []
 
     do {
       try game.clear(at: focus)

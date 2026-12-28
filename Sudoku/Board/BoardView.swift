@@ -5,10 +5,14 @@ import SwiftUI
 /// The 9×9 board: cells plus grid lines, always square.
 ///
 /// Tapping a cell asks to focus it. The focused cell and its peers are highlighted, and so
-/// are the other cells and notes holding the focused cell's digit.
+/// are the other cells and notes holding the focused cell's digit. Cells can also be
+/// pointed out for a moment, to show why a move was refused.
 struct BoardView: View {
   let game: Game
   let focus: Position?
+
+  /// The cells to point out: those that made the game refuse the player's last move.
+  var pointedOut: Set<Position> = []
 
   /// Called with the cell the player tapped.
   let onSelect: (Position) -> Void
@@ -28,6 +32,7 @@ struct BoardView: View {
             highlight: highlight(for: position, in: highlights),
             emphasizedNote: highlights.digit,
             isInConflict: conflicts.contains(position),
+            isPointedOut: pointedOut.contains(position),
             side: cellSide
           )
           .onTapGesture { onSelect(position) }

@@ -120,15 +120,36 @@ public struct Game: Hashable, Codable, Sendable {
     }
   }
 
+  /// The cells that rule `digit` out at `position`: those of its row, column and box
+  /// that hold it, givens and the player's digits alike, in reading order.
+  ///
+  /// Only the rules are checked, never the solution.
+  public func cells(rulingOut digit: Digit, at position: Position) -> [Position] {
+    let board = board
+
+    return position.peers.filter { board[$0] == digit }.sorted { $0.index < $1.index }
+  }
+
   /// Adds `digit` to the notes at `position`, or removes it if it's already there.
   ///
+  /// A note can't be added for a digit that already stands in the cell's row, column or
+  /// box. Removing a note is always possible, also one that a digit placed later ruled
+  /// out.
   /// - Throws: ``MoveError/cellIsGiven`` if `position` holds a given,
-  ///   ``MoveError/cellHasDigit`` if the player placed a digit there, or
-  ///   ``MoveError/gameIsOver`` if the puzzle is solved. The game is unchanged.
+  ///   ``MoveError/cellHasDigit`` if the player placed a digit there,
+  ///   ``MoveError/gameIsOver`` if the puzzle is solved, or
+  ///   ``MoveError/noteIsRuledOut(_:by:)`` with the cells that hold `digit`. The game is
+  ///   unchanged.
   public mutating func toggleNote(_ digit: Digit, at position: Position) throws(MoveError) {
     try ensureEditable(position)
 
     guard entries[position] == nil else { throw .cellHasDigit }
+
+    if notes[position.index].contains(digit) == false {
+      let holders = cells(rulingOut: digit, at: position)
+
+      guard holders.isEmpty else { throw .noteIsRuledOut(digit, by: holders) }
+    }
 
     notes[position.index].toggle(digit)
   }
@@ -179,6 +200,10 @@ public enum MoveError: Error, Hashable, Sendable {
 
   /// The puzzle can't be solved, so no digit can be revealed.
   case puzzleHasNoSolution
+
+  /// The digit can't be noted: it already stands in the cell's row, column or box, in
+  /// the cells given here in reading order.
+  case noteIsRuledOut(Digit, by: [Position])
 }
 
 extension Game {

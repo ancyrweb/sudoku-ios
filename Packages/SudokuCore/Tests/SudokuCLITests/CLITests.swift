@@ -318,19 +318,42 @@ struct NotesCommandTests {
       session.handle(.toggleNotes([Digit(1)!], at: given))?.contains("part of the puzzle") == true)
   }
 
+  @Test func explainsANoteTheRulesExclude() {
+    var session = Session.sample()
+    let r2c2 = Position(row: 1, column: 1)!
+
+    #expect(
+      session.handle(.toggleNotes([Digit(5)!], at: empty))
+        == "5 can't be noted in r1c3: it is already in r1c1.")
+    #expect(
+      session.handle(.toggleNotes([Digit(9)!], at: r2c2))
+        == "9 can't be noted in r2c2: it is already in r2c5, r3c2.")
+    #expect(session.game == Game.sample)
+  }
+
+  @Test func severalNotesAtOnceAreAllOrNothing() {
+    var session = Session.sample()
+
+    let answer = session.handle(.toggleNotes([Digit(1)!, Digit(5)!, Digit(2)!], at: empty))
+
+    #expect(answer == "5 can't be noted in r1c3: it is already in r1c1.")
+    #expect(session.game.notes(at: empty).isEmpty)
+  }
+
   @Test func drawsEveryNoteInItsOwnSpot() throws {
     var game = Game.sample
     try game.toggleNote(Digit(1)!, at: empty)
-    try game.toggleNote(Digit(5)!, at: empty)
-    try game.toggleNote(Digit(9)!, at: empty)
+    try game.toggleNote(Digit(2)!, at: empty)
+    try game.toggleNote(Digit(4)!, at: empty)
     try game.place(Digit(6)!, at: Position(row: 0, column: 3)!)
+    try game.toggleNote(Digit(8)!, at: Position(row: 0, column: 8)!)
 
     let lines = BoardText.renderNotes(game).split(separator: "\n").map(String.init)
 
     #expect(lines[0] == "+-----------+-----------+-----------+")
-    #expect(lines[1] == "|        1..|        ...|... ... ...|")
-    #expect(lines[2] == "| 5   3  .5.|[6]  7  ...|... ... ...|")
-    #expect(lines[3].hasPrefix("|        ..9|"))
+    #expect(lines[1] == "|        12.|        ...|... ... ...|")
+    #expect(lines[2] == "| 5   3  4..|[6]  7  ...|... ... ...|")
+    #expect(lines[3] == "|        ...|        ...|... ... .8.|")
     #expect(Set(lines.map(\.count)) == [37])
   }
 
@@ -356,14 +379,14 @@ struct SameDigitTests {
 
   @Test func marksTheFocusedDigitInNotes() throws {
     var game = Game.sample
-    let r1c3 = try #require(Position(row: 0, column: 2))
-    try game.toggleNote(Digit(5)!, at: r1c3)
-    try game.toggleNote(Digit(4)!, at: r1c3)
+    let r3c7 = try #require(Position(row: 2, column: 6))
+    try game.toggleNote(Digit(5)!, at: r3c7)
+    try game.toggleNote(Digit(4)!, at: r3c7)
     let r1c1 = try #require(Position(row: 0, column: 0))
 
     let lines = BoardText.renderNotes(game, focus: r1c1).split(separator: "\n")
 
-    #expect(lines[2].hasPrefix("| 5   3  4*."))
+    #expect(lines.first { $0.contains("*") } == "|...  9   8 |... ... ...|4*.  6  ...|")
   }
 
   @Test func showNotesUsesTheFocus() {

@@ -134,8 +134,8 @@ build order. Later stories come from its "Ideas for later".
   note. A cell can hold any combination of notes.
 - The player can switch between placing digits and taking notes, and always knows
   which of the two they are doing.
-- Notes are only reminders: they never count as digits, never solve the puzzle, and
-  the game never checks them.
+- Notes are only reminders: they never count as digits and never solve the puzzle.
+  The game never compares them with the solution (see S21 for what it does refuse).
 - Placing a digit in a cell hides its notes; clearing the digit brings them back.
   Notes can't be changed while a digit sits in the cell.
 - Clearing a cell that holds no digit removes its notes.
@@ -364,6 +364,26 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S21 — Be stopped from noting an impossible digit  ·  S
+
+> As a player, I want the game to refuse a note the rules already exclude, and to show
+> me why, so that my notes stay trustworthy and I see what I had missed.
+
+**Acceptance criteria**
+- A digit can't be added as a note in a cell when it already stands in that cell's row,
+  column or box, as a given or as one of the player's digits. The note is refused and
+  the cell's notes stay as they were.
+- The player is shown every cell that holds the digit in the cell's row, column or
+  box: those are the cells that rule the note out.
+- Only the rules are checked, never the solution: a digit that is wrong for the cell
+  but stands nowhere in its row, column or box can still be noted.
+- Removing a note is never refused.
+- Notes taken before a digit ruled them out are kept: placing a digit never changes
+  the notes of other cells.
+- A refused note makes no sound (S12).
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -424,3 +444,6 @@ These are technical guidelines, not part of the stories themselves.
 - **S20:** a lesson's `id` comes from its title (without what is in parentheses), with
   the chapter's in front when two lessons share a title. Renaming a section in the
   handbook therefore forgets that lesson's record.
+- **S21:** the cells are pointed out for a moment only, by the front end; the game just
+  names them when it refuses the note. Typing several notes at once in the terminal is
+  all or nothing.

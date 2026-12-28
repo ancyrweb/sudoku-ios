@@ -63,6 +63,8 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - A cell can hold any combination of notes 1–9, shown in a 3×3 layout inside the cell.
 - Entering a real digit in a cell hides that cell's notes.
 - Lets me rule out impossible candidates while I reason.
+- A note is refused when its digit already stands in the cell's row, column or box,
+  and the cells holding that digit are pointed out.
 
 ### 1.4 Same-digit highlighting
 - When I select a cell that contains a digit (given or entered), every other cell

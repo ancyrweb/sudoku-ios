@@ -7,7 +7,8 @@ import SwiftUI
 /// Givens and the player's digits are styled differently, and an empty cell shows its
 /// notes in a 3×3 layout. The background shows whether the cell is focused, holds the
 /// focused cell's digit, is a peer of the focused cell, or none of these. A digit in
-/// conflict is drawn in red on a red tint, whatever the highlight.
+/// conflict is drawn in red on a red tint, whatever the highlight, and so is a cell
+/// pointed out for having made the game refuse a move.
 struct CellView: View {
   /// How a cell relates to the focused cell.
   enum Highlight {
@@ -26,6 +27,9 @@ struct CellView: View {
 
   /// Whether the cell's digit is repeated in its row, column or box.
   let isInConflict: Bool
+
+  /// Whether the cell is being pointed out: its digit made the game refuse a move.
+  var isPointedOut = false
   let side: CGFloat
 
   var body: some View {
@@ -35,6 +39,11 @@ struct CellView: View {
 
       if isInConflict {
         Rectangle().fill(.red.opacity(0.15))
+      }
+
+      if isPointedOut {
+        Rectangle().fill(.red.opacity(0.3))
+        Rectangle().strokeBorder(.red, lineWidth: max(2, side * 0.05))
       }
 
       if let digit = cell.digit {
@@ -50,7 +59,7 @@ struct CellView: View {
   }
 
   private var digitStyle: AnyShapeStyle {
-    if isInConflict { return AnyShapeStyle(.red) }
+    if isInConflict || isPointedOut { return AnyShapeStyle(.red) }
 
     return cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint)
   }

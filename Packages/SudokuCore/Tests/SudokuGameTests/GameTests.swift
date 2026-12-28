@@ -252,6 +252,72 @@ struct NotesTests {
     #expect(game.notes(at: empty) == [two])
   }
 
+  @Test func refusesANoteItsRowColumnOrBoxRulesOut() {
+    var game = Game.sample
+    let r2c2 = Position(row: 1, column: 1)!
+    let r2c1 = Position(row: 1, column: 0)!
+    let r2c5 = Position(row: 1, column: 4)!
+    let r3c2 = Position(row: 2, column: 1)!
+    let r7c2 = Position(row: 6, column: 1)!
+
+    #expect(throws: MoveError.noteIsRuledOut(Digit(5)!, by: [given])) {
+      try game.toggleNote(Digit(5)!, at: empty)  // 5 in its row and box
+    }
+    #expect(throws: MoveError.noteIsRuledOut(Digit(9)!, by: [r2c5, r3c2])) {
+      try game.toggleNote(Digit(9)!, at: r2c2)  // 9 in its row, and in its column and box
+    }
+    #expect(throws: MoveError.noteIsRuledOut(Digit(6)!, by: [r2c1, r7c2])) {
+      try game.toggleNote(Digit(6)!, at: r2c2)
+    }
+    #expect(game == Game.sample)
+  }
+
+  @Test func thePlayersDigitsRuleNotesOutToo() throws {
+    var game = Game.sample
+    let r2c2 = Position(row: 1, column: 1)!
+    let four = Digit(4)!
+
+    #expect(game.cells(rulingOut: four, at: r2c2).isEmpty)
+
+    try game.place(four, at: empty)
+
+    #expect(game.cells(rulingOut: four, at: r2c2) == [empty])
+    #expect(throws: MoveError.noteIsRuledOut(four, by: [empty])) {
+      try game.toggleNote(four, at: r2c2)
+    }
+
+    try game.clear(at: empty)
+    try game.toggleNote(four, at: r2c2)
+
+    #expect(game.notes(at: r2c2) == [four])
+  }
+
+  @Test func onlyTheRulesAreCheckedNotTheSolution() throws {
+    var game = Game.sample
+
+    try game.toggleNote(one, at: empty)  // the solution has 4 here
+
+    #expect(game.notes(at: empty) == [one])
+  }
+
+  @Test func aNoteRuledOutLaterIsKeptAndCanBeRemoved() throws {
+    var game = Game.sample
+    let r2c2 = Position(row: 1, column: 1)!
+    let four = Digit(4)!
+    try game.toggleNote(four, at: r2c2)
+
+    try game.place(four, at: empty)
+
+    #expect(game.notes(at: r2c2) == [four])
+
+    try game.toggleNote(four, at: r2c2)
+
+    #expect(game.notes(at: r2c2).isEmpty)
+    #expect(throws: MoveError.noteIsRuledOut(four, by: [empty])) {
+      try game.toggleNote(four, at: r2c2)
+    }
+  }
+
   @Test func notesAreNotDigits() throws {
     var game = Game.sample
 
@@ -348,8 +414,10 @@ struct ConflictsTests {
   @Test func notesAreNeverInConflict() throws {
     var game = Game.sample
 
-    try game.toggleNote(Digit(5)!, at: r1c3)
+    try game.toggleNote(Digit(2)!, at: r1c3)
+    try game.place(Digit(2)!, at: Position(row: 0, column: 3)!)  // rules the note out
 
+    #expect(game.notes(at: r1c3) == [Digit(2)!])
     #expect(game.conflicts.isEmpty)
   }
 }

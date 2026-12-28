@@ -76,8 +76,12 @@ struct Session {
       }
 
     case .toggleNotes(let digits, let position):
+      // All or nothing: one refused digit leaves the other notes as they were.
       return edit(at: position) { game, target throws(MoveError) in
-        for digit in digits { try game.toggleNote(digit, at: target) }
+        var noted = game
+        for digit in digits { try noted.toggleNote(digit, at: target) }
+
+        game = noted
       }
 
     case .hint:
@@ -202,6 +206,10 @@ struct Session {
     case .gameIsOver: return "The puzzle is solved: the game is over. Type \"new\" to play again."
     case .cellHasDigit: return "\(cell) holds a digit: clear it to change its notes."
     case .puzzleHasNoSolution: return "This puzzle has no solution, so there is no hint to give."
+    case .noteIsRuledOut(let digit, let holders):
+      let cells = holders.map(\.description).joined(separator: ", ")
+
+      return "\(digit) can't be noted in \(cell): it is already in \(cells)."
     }
   }
 
