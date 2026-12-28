@@ -39,7 +39,7 @@ public struct LessonSession: Hashable, Sendable {
   /// Whether the player can move on: there is a step, and it isn't an unsolved exercise.
   public var canAdvance: Bool {
     switch current {
-    case .explanation, .example: true
+    case .reading, .example: true
     case .exercise: solved != nil
     case nil: false
     }

@@ -135,7 +135,7 @@ struct HomeScreen: View {
           Text("Learn")
             .font(.title3.weight(.medium))
 
-          Text("\(learntCount) of \(Lesson.all.count) techniques learnt")
+          Text("\(learntCount) of \(Lesson.all.count) lessons learnt")
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }

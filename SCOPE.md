@@ -123,7 +123,10 @@ Detailed behaviour: [STORIES.md](STORIES.md).
   I've learnt, how many times, and my best go.
 - From there I can follow a lesson on a solving technique: an explanation,
   an example on a board, then exercises that tell me why my answer is right or wrong.
-- The first lesson is the naked single. Other techniques can follow the same pattern.
+- The lessons are the sections of the handbook in `Content/handbook.md`, grouped by
+  chapter: 80 lessons, from notation and singles to almost locked sets.
+- Lessons are read page by page. The naked single also has exercises on a board; other
+  techniques can get theirs the same way.
 
 ---
 

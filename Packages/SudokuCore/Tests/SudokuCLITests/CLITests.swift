@@ -526,26 +526,42 @@ struct ClockTests {
 }
 
 struct LearnLaunchTests {
-  @Test func learnsWithAnOptionalSeed() {
-    #expect(Launch(arguments: ["learn"]) == .learn(seed: nil))
-    #expect(Launch(arguments: ["learn", "--seed", "7"]) == .learn(seed: 7))
+  @Test func listsTheLessonsOrFollowsOne() {
+    #expect(Launch(arguments: ["learn"]) == .learn(lesson: nil, seed: nil))
+    #expect(Launch(arguments: ["learn", "x-wing"]) == .learn(lesson: "x-wing", seed: nil))
+    #expect(
+      Launch(arguments: ["learn", "naked-single", "--seed", "7"])
+        == .learn(lesson: "naked-single", seed: 7))
   }
 
   @Test func rejectsAnythingElse() {
     #expect(Launch(arguments: ["learn", "--seed"]) == nil)
-    #expect(Launch(arguments: ["learn", "--seed", "x"]) == nil)
-    #expect(Launch(arguments: ["learn", "--level", "easy"]) == nil)
-    #expect(Launch.usage.contains("sudoku learn"))
+    #expect(Launch(arguments: ["learn", "--seed", "7"]) == nil)
+    #expect(Launch(arguments: ["learn", "naked-single", "--seed", "x"]) == nil)
+    #expect(Launch(arguments: ["learn", "naked-single", "--level", "easy"]) == nil)
+    #expect(Launch(arguments: ["learn", "--level", "easy", "x"]) == nil)
+    #expect(Launch.usage.contains("sudoku learn NAME"))
   }
 }
 
 struct ClassroomTests {
+  /// A lesson with one page of every kind of block, then the naked single's practice.
+  static let lesson = Lesson(
+    id: "naked-single", title: "Naked Single", summary: "",
+    pages: [
+      Page(blocks: [
+        .paragraph("**Rule:** place *it*."), .code("a b\n  c"),
+        .list(["one", "**two**"], ordered: true), .list(["dot"], ordered: false),
+        .table([["Start", "Count"], ["`Cells`", "Digits"]]),
+      ])
+    ], practice: .nakedSingle)
+
   /// A classroom on the seeded lesson, with one exercise to practise on.
   static func classroom(seed: UInt64 = 5) -> Classroom {
     var rng = SeededGenerator(seed: seed)
 
     return Classroom(
-      lesson: Lesson.nakedSingle.start(practice: 1, using: &rng), progress: LearningProgress())
+      lesson: lesson.start(practice: 1, using: &rng), progress: LearningProgress())
   }
 
   /// The classroom moved to its first exercise, which points at a cell.
@@ -564,9 +580,25 @@ struct ClassroomTests {
   @Test func showsTheExplanationFirst() {
     let classroom = Self.classroom()
 
-    #expect(classroom.screen.hasPrefix("Naked Single · step 1 of 4"))
-    #expect(classroom.screen.contains(Lesson.nakedSingle.explanation[0]))
-    #expect(classroom.screen.hasSuffix("Press Enter to go on."))
+    #expect(
+      classroom.screen == """
+        Naked Single · step 1 of 4
+
+        Rule: place it.
+
+            a b
+              c
+
+          1. one
+          2. two
+
+          - dot
+
+          Start | Count
+          Cells | Digits
+
+        Press Enter to go on.
+        """)
     #expect(classroom.isOver == false)
   }
 
@@ -666,7 +698,7 @@ struct ClassroomTests {
     #expect(classroom.isOver)
     #expect(
       classroom.screen.hasPrefix("Lesson complete: Naked Single, with 1 mistake. Well done.\n"))
-    #expect(classroom.screen.hasSuffix("  Naked Single: Completed once, with 1 mistake."))
+    #expect(classroom.screen.hasSuffix("Lessons learnt: 1 of \(Lesson.all.count)"))
     #expect(classroom.progress.hasLearnt(.nakedSingle))
     #expect(classroom.handle("") == "The lesson is complete.")
     #expect(classroom.handle("r1c1 5") == "The lesson is complete.")
@@ -693,10 +725,55 @@ struct ClassroomTests {
   @Test func listsTheLessonsAndWhatWasLearnt() throws {
     let (classroom, _) = try Self.atTheGuidedExercise()
 
-    #expect(
-      Classroom.catalog(classroom.progress)
-        == "Lessons learnt: 0 of 1\n  Naked Single: Not learnt yet.")
     #expect(classroom.progress == LearningProgress())  // nothing is recorded on the way
+
+    let before = Classroom.catalog(classroom.progress)
+
+    #expect(before.hasPrefix("Lessons learnt: 0 of \(Lesson.all.count)\n\n"))
+    #expect(before.contains("\nSingles\n  [ ] naked-single: Naked single"))
+    #expect(before.contains("[ ] x-wing: X-Wing (size 2). Not learnt yet."))
+    #expect(before.contains("[x]") == false)
+    #expect(before.hasSuffix("like \"sudoku learn naked-single\"."))
+  }
+
+  @Test func marksTheLessonsLearntInTheList() throws {
+    var (classroom, single) = try Self.atTheGuidedExercise()
+    _ = classroom.handle("\(single.digit)")
+    _ = classroom.handle("")
+
+    guard case .exercise(let exercise) = classroom.lesson.current else {
+      Issue.record("The last step should be an exercise")
+      return
+    }
+
+    let found = try #require(exercise.solutions.first)
+    _ = classroom.handle("\(found.position) \(found.digit)")
+    _ = classroom.handle("")
+
+    let after = Classroom.catalog(classroom.progress)
+
+    #expect(after.hasPrefix("Lessons learnt: 1 of \(Lesson.all.count)\n"))
+    #expect(after.contains("[x] naked-single: Naked single"))
+    #expect(after.contains("Completed once, with no mistakes."))
+  }
+
+  @Test func aLessonThatIsOnlyReadEndsWithoutAScore() {
+    let reading = Lesson(
+      id: "x-wing", title: "X-Wing", summary: "",
+      pages: [Page(blocks: [.paragraph("One.")]), Page(blocks: [.paragraph("Two.")])],
+      practice: nil)
+    var rng = SeededGenerator(seed: 1)
+    var classroom = Classroom(lesson: reading.start(using: &rng), progress: LearningProgress())
+
+    #expect(classroom.screen.hasPrefix("X-Wing · step 1 of 2\n\nOne."))
+    #expect(classroom.handle("r1c1 5") == "There is nothing to answer here. Press Enter to go on.")
+
+    _ = classroom.handle("")
+    _ = classroom.handle("")
+
+    #expect(classroom.isOver)
+    #expect(classroom.screen.hasPrefix("Lesson complete: X-Wing. Well done.\n"))
+    #expect(classroom.progress.status(of: reading) == "Read once")
   }
 
   @Test func helpsAndRejectsWhatItDoesntKnow() {

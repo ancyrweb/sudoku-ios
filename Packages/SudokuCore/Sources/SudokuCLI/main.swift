@@ -71,12 +71,15 @@ func play(_ game: Game, using rng: some RandomNumberGenerator) {
 let savedLearning = SavedLearning(
   store: FileGameStore.applicationSupport(fileName: "cli-learning.json"))
 
-func learn(using rng: inout some RandomNumberGenerator) {
-  var classroom = Classroom(
-    lesson: Lesson.nakedSingle.start(using: &rng), progress: savedLearning.load())
+func learn(_ name: String, using rng: inout some RandomNumberGenerator) {
+  guard let lesson = Lesson.all.first(where: { $0.id == name }) else {
+    print("There is no lesson called \"\(name)\".\n")
+    print(Classroom.catalog(savedLearning.load()))
+    return
+  }
 
-  print(Classroom.catalog(classroom.progress))
-  print()
+  var classroom = Classroom(lesson: lesson.start(using: &rng), progress: savedLearning.load())
+
   print(Classroom.help)
 
   while classroom.isOver == false {
@@ -116,13 +119,16 @@ case .play(let difficulty, nil):
   var rng = SystemRandomNumberGenerator()
   play(.generate(difficulty, using: &rng), using: rng)
 
-case .learn(let seed?):
-  var rng = SeededGenerator(seed: seed)
-  learn(using: &rng)
+case .learn(nil, _):
+  print(Classroom.catalog(savedLearning.load()))
 
-case .learn(nil):
+case .learn(let name?, let seed?):
+  var rng = SeededGenerator(seed: seed)
+  learn(name, using: &rng)
+
+case .learn(let name?, nil):
   var rng = SystemRandomNumberGenerator()
-  learn(using: &rng)
+  learn(name, using: &rng)
 
 case .bench(let count):
   var rng = SystemRandomNumberGenerator()

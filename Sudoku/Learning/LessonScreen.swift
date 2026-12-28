@@ -2,8 +2,8 @@ import SudokuEngine
 import SudokuGame
 import SwiftUI
 
-/// A lesson, one step at a time: words to read, a board that shows the technique, then
-/// boards where the player applies it.
+/// A lesson, one step at a time: pages to read and, for the lessons that have practice,
+/// a board that shows the technique, then boards where the player applies it.
 ///
 /// The lesson's content and the judging of answers come from ``LessonSession``; this
 /// screen only shows the current step and passes on what the player does.
@@ -44,8 +44,8 @@ struct LessonScreen: View {
         header
 
         switch lesson.current {
-        case .explanation(let paragraphs):
-          reading(paragraphs)
+        case .reading(let page):
+          reading(page)
 
         case .example(let example):
           layout {
@@ -107,18 +107,19 @@ struct LessonScreen: View {
     }
   }
 
-  private func reading(_ paragraphs: [String]) -> some View {
-    VStack(alignment: .leading, spacing: 20) {
-      ForEach(paragraphs, id: \.self) { paragraph in
-        Text(paragraph)
-      }
+  private func reading(_ page: Page) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 28) {
+        PageView(page: page)
 
-      nextButton
-        .padding(.top, 12)
+        nextButton
+      }
+      .frame(maxWidth: 640)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 16)
     }
-    .font(.title3)
-    .frame(maxWidth: 560)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .scrollIndicators(.hidden)
+    .id(lesson.completedSteps)  // each page starts from its top
   }
 
   /// The board of a step, with `lesson.solved` shown as a digit the player placed.
@@ -165,13 +166,9 @@ struct LessonScreen: View {
       Text("Lesson complete")
         .font(.largeTitle.weight(.bold))
 
-      Text(
-        lesson.mistakes == 0
-          ? "You found every naked single without a mistake."
-          : "You found every naked single. Mistakes on the way: \(lesson.mistakes)."
-      )
-      .font(.title3)
-      .foregroundStyle(.secondary)
+      Text(conclusion)
+        .font(.title3)
+        .foregroundStyle(.secondary)
 
       Button(action: onDone) {
         Text("Done")
@@ -182,6 +179,17 @@ struct LessonScreen: View {
       .padding(.top, 12)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  /// What the player did, once the lesson is complete.
+  private var conclusion: String {
+    guard lesson.lesson.practice != nil else {
+      return "You have read \(lesson.lesson.title)."
+    }
+
+    return lesson.mistakes == 0
+      ? "You solved every exercise without a mistake."
+      : "You solved every exercise. Mistakes on the way: \(lesson.mistakes)."
   }
 
   /// Focuses a cell, where the exercise leaves the choice to the player.

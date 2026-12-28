@@ -354,12 +354,14 @@ struct FullGameTests {
   func learnsTheNakedSingle() throws {
     var rng = SeededGenerator(seed: 18)
 
-    // S18 — a lesson explains the technique in words first...
-    let lesson = try #require(Lesson.all.first { $0.technique == .nakedSingle })
+    // S18 — a lesson explains the technique in words first, page after page...
+    let lesson = try #require(Lesson.all.first { $0.id == "naked-single" })
     var session = lesson.start(practice: 2, using: &rng)
 
-    #expect(session.current == .explanation(lesson.explanation))
-    try session.advance()
+    for page in lesson.pages {
+      #expect(session.current == .reading(page))
+      try session.advance()
+    }
 
     // ...then shows it on a board: one cell, and why only one digit fits.
     guard case .example(let example) = session.current else {
@@ -398,7 +400,7 @@ struct FullGameTests {
     }
 
     #expect(session.isComplete)
-    #expect(session.completedSteps == 5)
+    #expect(session.completedSteps == lesson.pages.count + 4)
     #expect(session.mistakes == 1)
 
     // S19 — the lesson is now learnt, and that is still known the next time.
@@ -416,8 +418,7 @@ struct FullGameTests {
 
     // Following it again adds to the record and keeps the best go.
     var again = lesson.start(practice: 0, using: &rng)
-    try again.advance()
-    try again.advance()
+    for _ in 0...lesson.pages.count { try again.advance() }  // the pages and the example
 
     guard case .exercise(let exercise) = again.current, let single = exercise.solutions.first
     else {
@@ -431,6 +432,21 @@ struct FullGameTests {
 
     #expect(progress.record(for: lesson)?.completions == 2)
     #expect(progress.record(for: lesson)?.fewestMistakes == 0)
+
+    // S20 — the handbook's other lessons are read page by page, and learnt the same way.
+    let chapter = try #require(Handbook.shared.chapters.first { $0.title == "Naked tuples" })
+    let pair = try #require(chapter.lessons.first { $0.id == "naked-pair" })
+    var reading = pair.start(using: &rng)
+
+    #expect(reading.steps == pair.pages.map(LessonStep.reading))
+    #expect(progress.status(of: pair) == "Not learnt yet")
+
+    while reading.isComplete == false { try reading.advance() }
+
+    progress.record(reading)
+
+    #expect(progress.status(of: pair) == "Read once")
+    #expect(progress.learntLessons == [lesson, pair])
   }
 
   @Test("Levels that match the reasoning a puzzle needs")

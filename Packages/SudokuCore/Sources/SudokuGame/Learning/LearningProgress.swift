@@ -26,6 +26,11 @@ public struct LearningProgress: Hashable, Codable, Sendable {
         ? "Completed once, with \(mistakes)"
         : "Completed \(completions) times, at best with \(mistakes)"
     }
+
+    /// The record of a lesson without practice, like "Read 3 times".
+    public var readings: String {
+      completions == 1 ? "Read once" : "Read \(completions) times"
+    }
   }
 
   /// The records, by ``Lesson/id``.
@@ -42,6 +47,16 @@ public struct LearningProgress: Hashable, Codable, Sendable {
   /// Whether the player has completed `lesson` at least once.
   public func hasLearnt(_ lesson: Lesson) -> Bool {
     records[lesson.id] != nil
+  }
+
+  /// Where the player stands on `lesson`, in words.
+  ///
+  /// "Not learnt yet", or its record: how often it was read, with the fewest mistakes
+  /// if it has practice.
+  public func status(of lesson: Lesson) -> String {
+    guard let record = records[lesson.id] else { return "Not learnt yet" }
+
+    return lesson.practice == nil ? record.readings : record.summary
   }
 
   /// The lessons the player has learnt, in the order of ``Lesson/all``.

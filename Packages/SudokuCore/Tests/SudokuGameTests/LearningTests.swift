@@ -25,43 +25,137 @@ private let corner = Grid(
 /// The sample's puzzle, where r5c5 can only be 5 and r1c3 can be 1, 2 or 4.
 private let sample = Game.sample.puzzle
 
-struct LessonTests {
-  @Test func everyLessonHasWordsForItsTechnique() {
-    #expect(Lesson.all == [.nakedSingle])
+private let words = Page(blocks: [.paragraph("Words.")])
 
-    for lesson in Lesson.all {
-      #expect(lesson.title.isEmpty == false)
-      #expect(lesson.summary.isEmpty == false)
-      #expect(lesson.explanation.isEmpty == false)
-      #expect(lesson.explanation.allSatisfy { $0.isEmpty == false })
-    }
+/// A lesson with two pages and the naked single's practice.
+private let withPractice = Lesson(
+  id: "with-practice", title: "With practice", summary: "", pages: [words, words],
+  practice: .nakedSingle)
 
-    #expect(Lesson.nakedSingle.technique == .nakedSingle)
-    #expect(Lesson.nakedSingle.title == "Naked Single")
+/// A lesson that is only read.
+private let readingOnly = Lesson(
+  id: "reading-only", title: "Reading only", summary: "", pages: [words, words, words],
+  practice: nil)
+
+struct HandbookTests {
+  @Test func shipsChaptersOfLessons() {
+    let handbook = Handbook.shared
+
+    #expect(handbook.chapters.count >= 14)
+    #expect(handbook.lessons.count >= 70)
+    #expect(handbook.lessons == Lesson.all)
+    #expect(handbook.chapters.allSatisfy { $0.lessons.isEmpty == false })
+    #expect(handbook.chapters.map(\.title).contains("Singles"))
   }
 
-  @Test func startsWithReadingThenAGuidedExerciseThenPractice() throws {
+  @Test func everyChapterAndLessonHasANameThatIsItsOwn() {
+    let handbook = Handbook.shared
+
+    #expect(Set(handbook.chapters.map(\.id)).count == handbook.chapters.count)
+    #expect(Set(Lesson.all.map(\.id)).count == Lesson.all.count)
+    #expect(Lesson.all.allSatisfy { $0.id.isEmpty == false && $0.title.isEmpty == false })
+  }
+
+  @Test func everyLessonHasSomethingToRead() {
+    for lesson in Lesson.all {
+      #expect(lesson.pages.isEmpty == false, "\(lesson.id)")
+      #expect(lesson.pages.allSatisfy { $0.blocks.isEmpty == false }, "\(lesson.id)")
+
+      for block in lesson.pages.flatMap(\.blocks) {
+        switch block {
+        case .paragraph(let text), .code(let text):
+          #expect(text.isEmpty == false, "\(lesson.id)")
+        case .list(let items, _):
+          #expect(
+            items.isEmpty == false && items.allSatisfy { $0.isEmpty == false }, "\(lesson.id)")
+        case .table(let rows):
+          #expect(rows.count > 1 && Set(rows.map(\.count)).count == 1, "\(lesson.id)")
+        }
+      }
+    }
+  }
+
+  @Test func theNakedSingleComesWithPractice() {
+    #expect(Lesson.nakedSingle.id == "naked-single")
+    #expect(Lesson.nakedSingle.practice == .nakedSingle)
+    #expect(Lesson.nakedSingle.title.hasPrefix("Naked single"))
+    #expect(Lesson.nakedSingle.summary == "If a cell has one remaining candidate, place it.")
+    #expect(Lesson.all.filter { $0.practice != nil } == [.nakedSingle])
+  }
+
+  @Test func readsAHandbookFromJSON() throws {
+    let json = """
+      {"chapters": [{"id": "c", "title": "Chapter", "lessons": [
+        {"id": "l", "title": "Lesson", "summary": "S.", "practice": "nakedSingle", "pages": [
+          {"blocks": [
+            {"paragraph": {"_0": "Text"}}, {"code": {"_0": "a b"}},
+            {"list": {"_0": ["one", "two"], "ordered": true}},
+            {"table": {"_0": [["h"], ["v"]]}}
+          ]}
+        ]},
+        {"id": "m", "title": "Other", "summary": "", "pages": []}
+      ]}]}
+      """
+
+    let handbook = try #require(Handbook.decode(Data(json.utf8)))
+
+    #expect(handbook.chapters.map(\.title) == ["Chapter"])
+    #expect(handbook.lessons.map(\.id) == ["l", "m"])
+    #expect(handbook.lessons[0].practice == .nakedSingle)
+    #expect(handbook.lessons[1].practice == nil)
+    #expect(
+      handbook.lessons[0].pages == [
+        Page(blocks: [
+          .paragraph("Text"), .code("a b"), .list(["one", "two"], ordered: true),
+          .table([["h"], ["v"]]),
+        ])
+      ])
+  }
+
+  @Test func refusesWhatIsNotAHandbook() {
+    #expect(Handbook.decode(Data("not json".utf8)) == nil)
+    #expect(Handbook.decode(Data(#"{"chapters": [{"id": "c"}]}"#.utf8)) == nil)
+  }
+
+  @Test func removesInlineMarks() {
+    #expect(Block.plain("**Rule:** place *it* in `r1c1`.") == "Rule: place it in r1c1.")
+    #expect(Block.plain("Nothing to remove.") == "Nothing to remove.")
+  }
+}
+
+struct LessonTests {
+  @Test func aLessonWithoutPracticeIsItsPages() {
     var rng = SeededGenerator(seed: 1)
 
-    let session = Lesson.nakedSingle.start(practice: 2, using: &rng)
+    let session = readingOnly.start(using: &rng)
 
-    #expect(session.steps.count == 5)
-    #expect(session.steps[0] == .explanation(Lesson.nakedSingle.explanation))
+    #expect(session.steps == [.reading(words), .reading(words), .reading(words)])
+    #expect(session.lesson == readingOnly)
+  }
 
-    guard case .example(let example) = session.steps[1] else {
-      Issue.record("The second step should be an example")
+  @Test func practiceFollowsTheReading() throws {
+    var rng = SeededGenerator(seed: 1)
+
+    let session = withPractice.start(practice: 2, using: &rng)
+
+    #expect(session.steps.count == 6)
+    #expect(session.steps[0] == .reading(words))
+    #expect(session.steps[1] == .reading(words))
+
+    guard case .example(let example) = session.steps[2] else {
+      Issue.record("An example should follow the reading")
       return
     }
     #expect(NakedSingle(at: example.single.position, in: example.board) == example.single)
 
-    guard case .exercise(let guided) = session.steps[2] else {
-      Issue.record("The third step should be an exercise")
+    guard case .exercise(let guided) = session.steps[3] else {
+      Issue.record("An exercise should follow the example")
       return
     }
     let target = try #require(guided.target)
     #expect(guided.solutions.map(\.position) == [target])
 
-    for step in session.steps[3...] {
+    for step in session.steps[4...] {
       guard case .exercise(let free) = step else {
         Issue.record("The last steps should be exercises")
         return
@@ -74,8 +168,8 @@ struct LessonTests {
   @Test func practiceDefaultsToThreeAndIsNeverNegative() {
     var rng = SeededGenerator(seed: 1)
 
-    #expect(Lesson.nakedSingle.start(using: &rng).steps.count == 6)
-    #expect(Lesson.nakedSingle.start(practice: -1, using: &rng).steps.count == 3)
+    #expect(withPractice.start(using: &rng).steps.count == 7)
+    #expect(withPractice.start(practice: -1, using: &rng).steps.count == 4)
   }
 
   @Test func theSameSeedGivesTheSameLesson() {
@@ -216,7 +310,7 @@ struct LessonSessionTests {
     return LessonSession(
       lesson: .nakedSingle,
       steps: [
-        .explanation(["Words."]),
+        .reading(words),
         .example(Example(board: corner, single: single)),
         .exercise(Exercise(board: sample, target: nil)),
       ])
@@ -225,7 +319,7 @@ struct LessonSessionTests {
   @Test func startsOnTheFirstStep() throws {
     let session = try session()
 
-    #expect(session.current == .explanation(["Words."]))
+    #expect(session.current == .reading(words))
     #expect(session.completedSteps == 0)
     #expect(session.isComplete == false)
     #expect(session.canAdvance)
@@ -366,9 +460,25 @@ struct LearningProgressTests {
     #expect(record.summary == summary)
   }
 
-  @Test func lessonsAreFiledUnderANameThatNeverChanges() {
-    #expect(Lesson.nakedSingle.id == "naked-single")
-    #expect(Set(Lesson.all.map(\.id)).count == Lesson.all.count)
+  @Test func saysWhereThePlayerStandsOnALesson() throws {
+    var progress = LearningProgress()
+    var rng = SeededGenerator(seed: 1)
+    var read = readingOnly.start(using: &rng)
+    for _ in read.steps { try read.advance() }
+
+    #expect(progress.status(of: .nakedSingle) == "Not learnt yet")
+    #expect(progress.status(of: readingOnly) == "Not learnt yet")
+
+    progress.record(try completed(mistakes: 1))
+    progress.record(read)
+
+    #expect(progress.status(of: .nakedSingle) == "Completed once, with 1 mistake")
+    #expect(progress.status(of: readingOnly) == "Read once")
+
+    progress.record(read)
+
+    #expect(progress.status(of: readingOnly) == "Read 2 times")
+    #expect(progress.learntLessons == [.nakedSingle])  // only the handbook's lessons count
   }
 }
 

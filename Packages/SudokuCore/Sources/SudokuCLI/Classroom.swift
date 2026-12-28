@@ -27,17 +27,19 @@ struct Classroom {
   var screen: String {
     guard let step = lesson.current else {
       let mistakes = lesson.mistakes == 1 ? "1 mistake" : "\(lesson.mistakes) mistakes"
+      let score = lesson.lesson.practice == nil ? "" : ", with \(mistakes)"
 
-      return "Lesson complete: \(lesson.lesson.title), with \(mistakes). Well done.\n"
-        + Self.catalog(progress)
+      return "Lesson complete: \(lesson.lesson.title)\(score). Well done.\n"
+        + "Lessons learnt: \(progress.learntLessons.count) of \(Lesson.all.count)"
     }
 
     let title =
       "\(lesson.lesson.title) · step \(lesson.completedSteps + 1) of \(lesson.steps.count)"
 
     switch step {
-    case .explanation(let paragraphs):
-      return ([title] + paragraphs + [Self.pressEnter]).joined(separator: "\n\n")
+    case .reading(let page):
+      return ([title] + page.blocks.map(Self.text) + [Self.pressEnter])
+        .joined(separator: "\n\n")
 
     case .example(let example):
       let board = Self.board(example.board, focus: example.single.position)
@@ -124,16 +126,48 @@ struct Classroom {
     return BoardText.renderGrid(game, focus: single?.position ?? focus)
   }
 
-  /// The lessons there are, and what the player has done with each.
-  static func catalog(_ progress: LearningProgress) -> String {
-    let lines = Lesson.all.map { lesson in
-      let status = progress.record(for: lesson)?.summary ?? "Not learnt yet"
+  /// A block of a page as plain text, for a terminal.
+  static func text(_ block: Block) -> String {
+    switch block {
+    case .paragraph(let text):
+      return Block.plain(text)
 
-      return "  \(lesson.title): \(status)."
+    case .code(let code):
+      return code.split(separator: "\n", omittingEmptySubsequences: false)
+        .map { "    \($0)" }
+        .joined(separator: "\n")
+
+    case .list(let items, let ordered):
+      return items.enumerated()
+        .map { index, item in "  \(ordered ? "\(index + 1)." : "-") \(Block.plain(item))" }
+        .joined(separator: "\n")
+
+    case .table(let rows):
+      return rows.map { row in "  " + row.map(Block.plain).joined(separator: " | ") }
+        .joined(separator: "\n")
+    }
+  }
+
+  /// The lessons there are, chapter by chapter, with a mark on those the player has
+  /// learnt and the name to type to follow each.
+  static func catalog(_ progress: LearningProgress) -> String {
+    var lines = ["Lessons learnt: \(progress.learntLessons.count) of \(Lesson.all.count)"]
+
+    for chapter in Handbook.shared.chapters {
+      lines.append("")
+      lines.append(chapter.title)
+
+      for lesson in chapter.lessons {
+        let mark = progress.hasLearnt(lesson) ? "x" : " "
+
+        lines.append("  [\(mark)] \(lesson.id): \(lesson.title). \(progress.status(of: lesson)).")
+      }
     }
 
-    return (["Lessons learnt: \(progress.learntLessons.count) of \(Lesson.all.count)"] + lines)
-      .joined(separator: "\n")
+    lines.append("")
+    lines.append("Follow a lesson with: sudoku learn <name>, like \"sudoku learn naked-single\".")
+
+    return lines.joined(separator: "\n")
   }
 
   private static let pressEnter = "Press Enter to go on."

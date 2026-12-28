@@ -344,6 +344,26 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S20 — Learn from the whole handbook  ·  L
+
+> As a player, I want every technique of the handbook among the lessons,
+> so that I can read about any of them and work my way up to the hardest.
+
+**Acceptance criteria**
+- The lessons are those of the handbook of solving techniques: one lesson per section,
+  grouped by chapter and in the handbook's order, from notation and singles to chains,
+  uniqueness and almost locked sets.
+- The player sees the chapters and their lessons, and for each chapter how many of its
+  lessons they have learnt.
+- A lesson is read page by page: the rule first, then each example, non-example and
+  edge case on a page of its own, with the handbook's diagrams, lists and tables.
+- A lesson that is only read is learnt once its last page is read, and its record says
+  how many times it was read. The naked single keeps its practice on a board after the
+  reading, and its record keeps counting mistakes (S18, S19).
+- What was learnt before the handbook arrived is kept.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -396,3 +416,11 @@ These are technical guidelines, not part of the stories themselves.
   recorded since S19.)
 - **S19:** what was learnt goes through the same storage port as the saved game, in a
   store of its own. Records are filed under the lesson's `id`, which never changes.
+- **S20:** the lessons are data. `Content/handbook.md` is the source; a script cuts it
+  into chapters, lessons and pages and writes the `Handbook.json` shipped with the game
+  layer. A new page starts at each paragraph that opens with a bold label.
+- **S20:** only the naked single has exercises so far. The other techniques are read:
+  their examples are the handbook's candidate lists, not boards.
+- **S20:** a lesson's `id` comes from its title (without what is in parentheses), with
+  the chapter's in front when two lessons share a title. Renaming a section in the
+  handbook therefore forgets that lesson's record.

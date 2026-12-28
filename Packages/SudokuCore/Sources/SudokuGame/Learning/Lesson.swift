@@ -1,77 +1,70 @@
 import SudokuEngine
 
-/// What there is to learn about one solving technique: the words that explain it.
+/// One lesson of the ``Handbook``: pages to read about a technique or an idea, sometimes
+/// followed by practice on a board.
 ///
 /// The words live here, not in a front end, so every front end teaches the same thing.
 /// ``start(practice:using:)`` turns a lesson into something to go through.
-public struct Lesson: Hashable, Sendable, Identifiable {
+public struct Lesson: Hashable, Codable, Sendable, Identifiable {
+  /// The exercises a lesson can end with.
+  public enum Practice: String, Hashable, Codable, Sendable {
+    /// Placing the digit of a naked single: a worked example, then exercises.
+    case nakedSingle
+  }
+
   /// A name for the lesson that never changes, like "naked-single": what the player's
   /// progress is filed under.
   public let id: String
 
-  /// The technique the lesson teaches.
-  public let technique: Technique
-
-  /// The lesson's name, like "Naked Single".
+  /// The lesson's name, like "Naked pair".
   public let title: String
 
-  /// The technique in one sentence.
+  /// The lesson in one sentence; empty for the few that have none.
   public let summary: String
 
-  /// The explanation, one paragraph per element.
-  public let explanation: [String]
+  /// What there is to read, one page at a time.
+  public let pages: [Page]
 
-  /// The lessons that exist, from the simplest technique on.
-  public static let all = [nakedSingle]
+  /// The practice that follows the reading, if the lesson has some.
+  public let practice: Practice?
 
-  /// The first technique to learn: a cell with one candidate left.
-  public static let nakedSingle = Lesson(
-    id: "naked-single",
-    technique: .nakedSingle,
-    title: "Naked Single",
-    summary: "A cell that can only hold one digit.",
-    explanation: [
-      """
-      An empty cell can only hold a digit that isn't already in its row, its column or \
-      its box. The digits it can still hold are its candidates.
-      """,
-      """
-      When eight different digits are already taken around a cell, a single candidate is \
-      left, and it must go there. That cell is a naked single: once you count what the \
-      cell sees, nothing hides the answer.
-      """,
-      """
-      To find one, pick an empty cell in a crowded part of the grid and count from 1 to \
-      9, crossing off every digit in its row, column and box. If only one digit \
-      survives, place it.
-      """,
-      """
-      In this lesson, cells are named by their row and column, counted from the top \
-      left: r3c5 is the cell in row 3, column 5.
-      """,
-    ]
-  )
+  /// A lesson made of `pages`, followed by `practice` if there is some.
+  public init(id: String, title: String, summary: String, pages: [Page], practice: Practice?) {
+    self.id = id
+    self.title = title
+    self.summary = summary
+    self.pages = pages
+    self.practice = practice
+  }
 
-  /// Starts the lesson: the explanation, a worked example, an exercise on a cell that is
-  /// pointed out, then `practice` exercises where the player finds the cell.
+  /// Every lesson of the handbook, in reading order.
+  public static let all = Handbook.shared.lessons
+
+  /// The lesson on naked singles, the first to come with practice on a board.
+  public static let nakedSingle = all.first { $0.id == "naked-single" }!
+
+  /// Starts the lesson: its pages, then its practice if it has some.
   ///
-  /// The boards are drawn with `rng`: pass a ``SeededGenerator`` to get the same ones
-  /// every time.
+  /// For naked singles the practice is a worked example, an exercise on a cell that is
+  /// pointed out, then `practice` exercises where the player finds the cell. The boards
+  /// are drawn with `rng`: pass a ``SeededGenerator`` to get the same ones every time.
   public func start(
-    practice: Int = 3,
+    practice count: Int = 3,
     using rng: inout some RandomNumberGenerator
   ) -> LessonSession {
-    var steps: [LessonStep] = [.explanation(explanation)]
+    var steps = pages.map(LessonStep.reading)
 
-    let example = PracticeBoard.withNakedSingle(givens: 26, using: &rng)
-    steps.append(.example(Example(board: example.board, single: example.single)))
+    if practice == .nakedSingle {
+      let example = PracticeBoard.withNakedSingle(givens: 26, using: &rng)
+      steps.append(.example(Example(board: example.board, single: example.single)))
 
-    let guided = PracticeBoard.withNakedSingle(givens: 26, using: &rng)
-    steps.append(.exercise(Exercise(board: guided.board, target: guided.single.position)))
+      let guided = PracticeBoard.withNakedSingle(givens: 26, using: &rng)
+      steps.append(.exercise(Exercise(board: guided.board, target: guided.single.position)))
 
-    for _ in 0..<max(0, practice) {
-      let free = PracticeBoard.withNakedSingle(givens: 32, using: &rng)
-      steps.append(.exercise(Exercise(board: free.board, target: nil)))
+      for _ in 0..<max(0, count) {
+        let free = PracticeBoard.withNakedSingle(givens: 32, using: &rng)
+        steps.append(.exercise(Exercise(board: free.board, target: nil)))
+      }
     }
 
     return LessonSession(lesson: self, steps: steps)
@@ -80,8 +73,8 @@ public struct Lesson: Hashable, Sendable, Identifiable {
 
 /// One thing to read or to do in a lesson.
 public enum LessonStep: Hashable, Sendable {
-  /// Paragraphs to read.
-  case explanation([String])
+  /// A page to read.
+  case reading(Page)
 
   /// The technique shown on a board.
   case example(Example)

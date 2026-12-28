@@ -25,6 +25,15 @@ Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
 - UI state (like the focused cell) belongs to the front end. Game commands take
   explicit positions.
 
+## Lessons
+
+The lessons are data: `Content/handbook.md` is the source, and
+`Tools/handbook_to_lessons.py` turns it into
+`Packages/SudokuCore/Sources/SudokuGame/Learning/Handbook.json`, which the game layer
+loads (`Handbook`, `Lesson`). Never edit the JSON by hand: change the handbook or the
+script, run the script, and commit both. A lesson's `id` comes from its section title, and
+the player's progress is filed under it.
+
 ## Stories
 
 `STORIES.md` describes player behaviour and game rules, never interface details
@@ -46,8 +55,12 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 # Play in the terminal: resumes the saved game; --level L / --seed N start a new one
 (cd Packages/SudokuCore && swift run sudoku)
 
-# Follow the lesson on naked singles in the terminal
+# List the lessons in the terminal, or follow one
 (cd Packages/SudokuCore && swift run sudoku learn)
+(cd Packages/SudokuCore && swift run sudoku learn naked-single)
+
+# Rebuild the lessons after changing the handbook (Content/handbook.md)
+python3 Tools/handbook_to_lessons.py
 
 # Time the generator, in release like on the device
 (cd Packages/SudokuCore && swift run -c release sudoku bench --count 100)

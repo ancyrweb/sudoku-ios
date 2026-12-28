@@ -30,8 +30,10 @@ let package = Package(
     // Optimized even in debug: grading puzzles is about 30 times slower without, which
     // makes a Hard puzzle take seconds when the app or the tests run a debug build.
     .target(name: "SudokuEngine", swiftSettings: strictSettings + [.unsafeFlags(["-O"])]),
+    // Handbook.json holds the lessons, generated from Content/handbook.md (see CLAUDE.md).
     .target(
-      name: "SudokuGame", dependencies: ["SudokuEngine"], swiftSettings: strictSettings),
+      name: "SudokuGame", dependencies: ["SudokuEngine"],
+      resources: [.copy("Learning/Handbook.json")], swiftSettings: strictSettings),
     .target(
       name: "SudokuStorage", dependencies: ["SudokuGame"], swiftSettings: strictSettings),
     .executableTarget(
