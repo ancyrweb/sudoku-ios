@@ -248,4 +248,28 @@ struct FullGameTests {
     #expect(Position.all.contains(where: highlights.holdsDigit) == false)
     #expect(highlights.isPeer(r1c1))
   }
+
+  @Test("Seeing conflicts as they happen")
+  func seesConflicts() throws {
+    var game = Game.sample
+    let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
+    let r1c3 = try #require(Position(row: 0, column: 2))  // the solution has 4 here
+
+    // S10 — a repeated digit flags every cell involved, the given included.
+    try game.place(Digit(5)!, at: r1c3)
+
+    #expect(game.conflicts == [r1c1, r1c3])
+
+    // A wrong digit that breaks no rule isn't flagged: the solution is never consulted.
+    try game.place(Digit(1)!, at: r1c3)
+
+    #expect(game.conflicts.isEmpty)
+
+    // Notes never conflict, and clearing resolves a conflict at once.
+    try game.place(Digit(5)!, at: r1c3)
+    try game.clear(at: r1c3)
+    try game.toggleNote(Digit(5)!, at: r1c3)
+
+    #expect(game.conflicts.isEmpty)
+  }
 }

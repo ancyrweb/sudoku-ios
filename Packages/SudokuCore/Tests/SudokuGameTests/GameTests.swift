@@ -305,3 +305,41 @@ struct NotesTests {
     #expect(throws: MoveError.gameIsOver) { try game.toggleNote(one, at: last) }
   }
 }
+
+struct ConflictsTests {
+  let r1c3 = Position(row: 0, column: 2)!  // empty, in a row with a given 5 at r1c1
+  let r1c1 = Position(row: 0, column: 0)!
+
+  @Test func flagsTheGivenAndThePlayersDigit() throws {
+    var game = Game.sample
+
+    try game.place(Digit(5)!, at: r1c3)
+
+    #expect(game.conflicts == [r1c1, r1c3])  // the 5 at r2c6 isn't a peer of r1c3
+  }
+
+  @Test func clearsOnceResolved() throws {
+    var game = Game.sample
+    try game.place(Digit(5)!, at: r1c3)
+
+    try game.place(Digit(4)!, at: r1c3)
+
+    #expect(game.conflicts.isEmpty)
+  }
+
+  @Test func aWrongDigitThatBreaksNoRuleIsNotFlagged() throws {
+    var game = Game.sample
+
+    try game.place(Digit(1)!, at: r1c3)  // the solution has 4 here
+
+    #expect(game.conflicts.isEmpty)
+  }
+
+  @Test func notesAreNeverInConflict() throws {
+    var game = Game.sample
+
+    try game.toggleNote(Digit(5)!, at: r1c3)
+
+    #expect(game.conflicts.isEmpty)
+  }
+}

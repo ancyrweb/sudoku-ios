@@ -6,7 +6,8 @@ import SudokuGame
 /// Givens are bare (` 5 `), the player's digits are in brackets (`[5]`), empty cells
 /// show a dot (` · `), and empty cells with notes show ` ∴ `. The focused cell's row and
 /// column are marked with arrows, and the focused cell itself with `>5<`. Other cells
-/// holding the focused cell's digit show as `*5*` (given) or `{5}` (the player's).
+/// holding the focused cell's digit show as `*5*` (given) or `{5}` (the player's), and
+/// cells in conflict as `!5!`, which wins over the other marks but the focus.
 enum BoardText {
   static func render(_ game: Game, focus: Position?) -> String {
     var lines: [String] = []
@@ -63,6 +64,7 @@ enum BoardText {
     let isSameDigit = highlights.holdsDigit(position)
 
     if position == highlights.focus { return ">\(symbol)<" }
+    if game.conflicts.contains(position) { return "!\(symbol)!" }
 
     switch cell {
     case .entry: return isSameDigit ? "{\(symbol)}" : "[\(symbol)]"
@@ -82,9 +84,13 @@ enum BoardText {
       return notes.isEmpty
         ? "\(focus): empty"
         : "\(focus): empty, notes \(notes.map(\.description).joined(separator: " "))"
-    case .given(let digit): return "\(focus): \(digit), part of the puzzle"
-    case .entry(let digit): return "\(focus): \(digit), yours"
+    case .given(let digit): return "\(focus): \(digit), part of the puzzle" + clash(game, focus)
+    case .entry(let digit): return "\(focus): \(digit), yours" + clash(game, focus)
     }
+  }
+
+  private static func clash(_ game: Game, _ position: Position) -> String {
+    game.conflicts.contains(position) ? ", repeated in its row, column or box" : ""
   }
 
   /// The board with every cell drawn as 3×3 characters, to read all the notes at once.

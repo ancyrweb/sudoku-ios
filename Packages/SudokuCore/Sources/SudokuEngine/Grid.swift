@@ -52,6 +52,24 @@ public struct Grid: Hashable, Codable, Sendable {
       Set(unit.compactMap { self[$0] }).count == 9
     }
   }
+
+  /// The cells whose digit appears more than once in one of their units.
+  ///
+  /// Every cell involved is included, not just one of each pair. Judged by the rules
+  /// alone, never against a solution: an empty set doesn't mean the digits are right.
+  public var conflicts: Set<Position> {
+    var conflicts = Set<Position>()
+
+    for unit in Position.units {
+      let byDigit = Dictionary(grouping: unit.filter { self[$0] != nil }) { self[$0]! }
+
+      for cells in byDigit.values where cells.count > 1 {
+        conflicts.formUnion(cells)
+      }
+    }
+
+    return conflicts
+  }
 }
 
 extension Grid: CustomStringConvertible {

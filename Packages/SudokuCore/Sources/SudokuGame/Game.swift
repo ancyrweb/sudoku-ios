@@ -56,6 +56,11 @@ public struct Game: Hashable, Codable, Sendable {
     return board
   }
 
+  /// The cells, givens included, whose digit is repeated in their row, column or box.
+  ///
+  /// Only the rules are checked, never the solution, and notes are never in conflict.
+  public var conflicts: Set<Position> { board.conflicts }
+
   /// Whether the puzzle is solved.
   ///
   /// A solved game is over: it refuses every further move.

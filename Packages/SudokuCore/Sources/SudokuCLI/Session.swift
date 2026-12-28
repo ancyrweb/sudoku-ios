@@ -137,6 +137,6 @@ struct Session {
       quit      leave the game
     Your digits are shown in [brackets], cells with notes as ∴. Arrows mark the focused
     cell's row and column; other cells with its digit show as *5* or {5} (and as * in
-    the notes board).
+    the notes board). Digits repeated in a row, column or box show as !5!.
     """
 }

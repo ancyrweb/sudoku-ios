@@ -99,3 +99,32 @@ struct SolvedTests {
     #expect(grid.isSolved == false)
   }
 }
+
+struct ConflictTests {
+  @Test func aValidGridHasNoConflicts() {
+    #expect(Sample.puzzle.conflicts.isEmpty)
+    #expect(Sample.solution.conflicts.isEmpty)
+    #expect(Grid().conflicts.isEmpty)
+  }
+
+  @Test func flagsEveryCellOfARepeatInARowColumnOrBox() throws {
+    var grid = Grid()
+    let five = Digit(5)!
+    let r1c1 = try #require(Position(row: 0, column: 0))
+    let r1c9 = try #require(Position(row: 0, column: 8))  // same row
+    let r9c1 = try #require(Position(row: 8, column: 0))  // same column
+    let r2c2 = try #require(Position(row: 1, column: 1))  // same box
+    let r5c5 = try #require(Position(row: 4, column: 4))  // unrelated
+    for position in [r1c1, r1c9, r9c1, r2c2, r5c5] { grid[position] = five }
+
+    #expect(grid.conflicts == [r1c1, r1c9, r9c1, r2c2])
+  }
+
+  @Test func differentDigitsDontConflict() throws {
+    var grid = Grid()
+    grid[try #require(Position(row: 0, column: 0))] = Digit(1)
+    grid[try #require(Position(row: 0, column: 1))] = Digit(2)
+
+    #expect(grid.conflicts.isEmpty)
+  }
+}

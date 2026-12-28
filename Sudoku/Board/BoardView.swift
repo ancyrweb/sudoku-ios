@@ -15,6 +15,7 @@ struct BoardView: View {
       let side = min(proxy.size.width, proxy.size.height)
       let cellSide = side / 9
       let highlights = game.highlights(focus: focus)
+      let conflicts = game.conflicts
 
       ZStack(alignment: .topLeading) {
         ForEach(Position.all, id: \.self) { position in
@@ -23,6 +24,7 @@ struct BoardView: View {
             notes: game.notes(at: position),
             highlight: highlight(for: position, in: highlights),
             emphasizedNote: highlights.digit,
+            isInConflict: conflicts.contains(position),
             side: cellSide
           )
           .onTapGesture { focus = position }

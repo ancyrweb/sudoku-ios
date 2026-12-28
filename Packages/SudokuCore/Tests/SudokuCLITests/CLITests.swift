@@ -342,13 +342,13 @@ struct SameDigitTests {
   @Test func marksOtherCellsHoldingTheFocusedDigit() throws {
     var game = Game.sample
     let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
-    try game.place(Digit(5)!, at: try #require(Position(row: 2, column: 0)))  // r3c1
+    try game.place(Digit(5)!, at: try #require(Position(row: 2, column: 6)))  // r3c7
 
     let lines = BoardText.render(game, focus: r1c1).split(separator: "\n").map(String.init)
 
     #expect(lines[3] == " >1 |>5< 3  · | ·  7  · | ·  ·  · |")
     #expect(lines[4] == "  2 | 6  ·  · | 1  9 *5*| ·  ·  · |")  // the given at r2c6
-    #expect(lines[5] == "  3 |{5} 9  8 | ·  ·  · | ·  6  · |")  // the player's at r3c1
+    #expect(lines[5] == "  3 | ·  9  8 | ·  ·  · |{5} 6  · |")  // the player's at r3c7
   }
 
   @Test func marksTheFocusedDigitInNotes() throws {
@@ -369,5 +369,30 @@ struct SameDigitTests {
     _ = session.handle(.focus(r1c1))
 
     #expect(session.handle(.showNotes) == BoardText.renderNotes(.sample, focus: r1c1))
+  }
+}
+
+struct ConflictMarkTests {
+  @Test func marksEveryCellInConflict() throws {
+    var game = Game.sample
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    try game.place(Digit(5)!, at: r1c3)
+
+    let firstRow = BoardText.render(game, focus: nil).split(separator: "\n")[3]
+
+    #expect(firstRow == "  1 |!5! 3 !5!| ·  7  · | ·  ·  · |")
+  }
+
+  @Test func theStatusTellsOfTheConflict() throws {
+    var game = Game.sample
+    let r1c1 = try #require(Position(row: 0, column: 0))
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    try game.place(Digit(5)!, at: r1c3)
+
+    #expect(
+      BoardText.status(game, focus: r1c1)
+        == "r1c1: 5, part of the puzzle, repeated in its row, column or box")
+    #expect(
+      BoardText.status(game, focus: r1c3) == "r1c3: 5, yours, repeated in its row, column or box")
   }
 }

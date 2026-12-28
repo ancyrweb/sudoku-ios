@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// Givens and the player's digits are styled differently, and an empty cell shows its
 /// notes in a 3×3 layout. The background shows whether the cell is focused, holds the
-/// focused cell's digit, is a peer of the focused cell, or none of these.
+/// focused cell's digit, is a peer of the focused cell, or none of these. A digit in
+/// conflict is drawn in red on a red tint, whatever the highlight.
 struct CellView: View {
   /// How a cell relates to the focused cell.
   enum Highlight {
@@ -22,6 +23,9 @@ struct CellView: View {
 
   /// The note digit to make stand out, if any: the focused cell's digit.
   let emphasizedNote: Digit?
+
+  /// Whether the cell's digit is repeated in its row, column or box.
+  let isInConflict: Bool
   let side: CGFloat
 
   var body: some View {
@@ -29,16 +33,26 @@ struct CellView: View {
       Rectangle().fill(.background)
       Rectangle().fill(background)
 
+      if isInConflict {
+        Rectangle().fill(.red.opacity(0.15))
+      }
+
       if let digit = cell.digit {
         Text(digit.description)
           .font(.system(size: side * 0.6, weight: cell.isGiven ? .semibold : .regular))
-          .foregroundStyle(cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+          .foregroundStyle(digitStyle)
       } else if notes.isEmpty == false {
         NotesGrid(notes: notes, emphasized: emphasizedNote, side: side)
       }
     }
     .frame(width: side, height: side)
     .contentShape(Rectangle())
+  }
+
+  private var digitStyle: AnyShapeStyle {
+    if isInConflict { return AnyShapeStyle(.red) }
+
+    return cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint)
   }
 
   private var background: AnyShapeStyle {
