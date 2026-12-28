@@ -14,3 +14,9 @@ DerivedData/
 .build/
 .swiftpm/
 Package.resolved
+
+# Coverage output of `swift test --enable-code-coverage`
+*.profraw
+
+# Serena (code navigation tool): local cache and notes
+.serena/
