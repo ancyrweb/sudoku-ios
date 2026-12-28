@@ -47,7 +47,9 @@ extension Session {
   static func sample(seed: UInt64 = 1) -> Session {
     var rng = SeededGenerator(seed: seed)
 
-    return Session(game: .sample) { .generate($0, using: &rng) }
+    return Session(game: .sample, rng: SeededGenerator(seed: seed)) {
+      .generate($0, using: &rng)
+    }
   }
 }
 
@@ -395,5 +397,37 @@ struct ConflictMarkTests {
         == "r1c1: 5, part of the puzzle, repeated in its row, column or box")
     #expect(
       BoardText.status(game, focus: r1c3) == "r1c3: 5, yours, repeated in its row, column or box")
+  }
+}
+
+struct HintCommandTests {
+  @Test func parsesHint() {
+    #expect(Command(parsing: "hint") == .hint)
+    #expect(Command(parsing: "Hint") == .hint)
+  }
+
+  @Test func revealsADigitAndFocusesItsCell() throws {
+    var session = Session.sample()
+
+    let message = session.handle(.hint)
+    let position = try #require(session.focus)
+
+    #expect(Game.sample.cell(at: position) == .empty)
+    #expect(session.game.board.filledCount == Game.sample.board.filledCount + 1)
+    #expect(message == "Hint: \(position) is \(session.game.board[position]!).")
+  }
+
+  @Test func saysWhyThereIsNoHint() throws {
+    let puzzle = try #require(Grid("55" + String(repeating: ".", count: 79)))
+    var session = Session(
+      game: Game(puzzle: puzzle, difficulty: .easy), rng: SeededGenerator(seed: 1)
+    ) { _ in .sample }
+
+    #expect(session.handle(.hint)?.hasPrefix("This puzzle has no solution") == true)
+    #expect(session.focus == nil)
+  }
+
+  @Test func helpMentionsHints() {
+    #expect(Session.help.contains("hint"))
   }
 }

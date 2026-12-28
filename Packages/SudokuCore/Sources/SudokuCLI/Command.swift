@@ -18,6 +18,9 @@ enum Command: Equatable {
   /// `r3c5 n4` or `n125`: add each digit to the cell's notes, or remove it if present.
   case toggleNotes(DigitSet, at: Position?)
 
+  /// `hint`: reveal the right digit in a cell picked at random.
+  case hint
+
   /// `notes`: show the board with every cell's notes.
   case showNotes
 
@@ -74,6 +77,7 @@ enum Command: Equatable {
     case "quit", "q", "exit": .quit
     case "new": .newGame(nil)
     case "notes": .showNotes
+    case "hint": .hint
     case "yes", "y": .confirm(true)
     case "no", "n": .confirm(false)
     default: nil

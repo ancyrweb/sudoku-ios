@@ -23,8 +23,18 @@ struct Session {
   /// Injected so tests can use a seeded generator.
   private let makeGame: (Difficulty) -> Game
 
-  init(game: Game, makeGame: @escaping (Difficulty) -> Game) {
+  /// Picks the cells that hints reveal.
+  ///
+  /// Injected so tests can use a seeded generator.
+  private var rng: any RandomNumberGenerator
+
+  init(
+    game: Game,
+    rng: any RandomNumberGenerator,
+    makeGame: @escaping (Difficulty) -> Game
+  ) {
     self.game = game
+    self.rng = rng
     self.makeGame = makeGame
   }
 
@@ -56,6 +66,9 @@ struct Session {
       return edit(at: position) { game, target throws(MoveError) in
         for digit in digits { try game.toggleNote(digit, at: target) }
       }
+
+    case .hint:
+      return hint()
 
     case .showNotes:
       return BoardText.renderNotes(game, focus: focus)
@@ -96,6 +109,18 @@ struct Session {
     return "New \(difficulty.name) game."
   }
 
+  /// Reveals a digit and focuses its cell, so the board shows where it went.
+  private mutating func hint() -> String {
+    do throws(MoveError) {
+      let position = try game.revealHint(using: &rng)
+      focus = position
+
+      return "Hint: \(position) is \(game.board[position]!)."
+    } catch {
+      return Self.explain(error, at: focus)
+    }
+  }
+
   /// Runs `move` on `position`, or on the focused cell when `position` is `nil`.
   ///
   /// Naming a cell also focuses it.
@@ -113,11 +138,19 @@ struct Session {
       try move(&game, target)
       return nil
     } catch {
-      switch error {
-      case .cellIsGiven: return "\(target) is part of the puzzle and can't be changed."
-      case .gameIsOver: return "The puzzle is solved: the game is over. Type \"new\" to play again."
-      case .cellHasDigit: return "\(target) holds a digit: clear it to change its notes."
-      }
+      return Self.explain(error, at: target)
+    }
+  }
+
+  /// Why the game refused a move, in the player's words.
+  private static func explain(_ error: MoveError, at target: Position?) -> String {
+    let cell = target?.description ?? "That cell"
+
+    switch error {
+    case .cellIsGiven: return "\(cell) is part of the puzzle and can't be changed."
+    case .gameIsOver: return "The puzzle is solved: the game is over. Type \"new\" to play again."
+    case .cellHasDigit: return "\(cell) holds a digit: clear it to change its notes."
+    case .puzzleHasNoSolution: return "This puzzle has no solution, so there is no hint to give."
     }
   }
 
@@ -132,6 +165,7 @@ struct Session {
       r3c5 n4   add or remove 4 in r3c5's notes (n125 toggles several)
       n4        the same, in the focused cell
       notes     show the board with every cell's notes
+      hint      reveal the right digit in a cell picked at random
       new hard  start a new game: easy, medium or hard ("new" keeps the level)
       help      show this help
       quit      leave the game

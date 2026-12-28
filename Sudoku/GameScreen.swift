@@ -42,10 +42,6 @@ struct GameScreen: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .onChange(of: game.puzzle) { focus = nil }
-    .onChange(of: focus) { _, focus in
-      // Not when a new puzzle drops the focus.
-      if focus != nil { SoundPlayer.shared.play(.select) }
-    }
     .alert(
       "Start a new \(pendingNewGame?.name ?? "") game?",
       isPresented: Binding(
@@ -68,6 +64,13 @@ struct GameScreen: View {
 
       Spacer()
 
+      Button(action: hint) {
+        Label("Hint", systemImage: "lightbulb")
+          .font(.title3)
+      }
+      .disabled(isPreparing || game.isSolved)
+      .padding(.trailing, 16)
+
       Menu {
         ForEach(Difficulty.allCases, id: \.self) { difficulty in
           Button(difficulty.name) { requestNewGame(difficulty) }
@@ -81,7 +84,7 @@ struct GameScreen: View {
   }
 
   private var board: some View {
-    BoardView(game: game, focus: $focus)
+    BoardView(game: game, focus: focus, onSelect: select)
       .overlay {
         if isPreparing {
           ProgressView()
@@ -102,6 +105,22 @@ struct GameScreen: View {
       onErase: erase
     )
     .disabled(canEdit == false)
+  }
+
+  private func select(_ position: Position) {
+    if position != focus { SoundPlayer.shared.play(.select) }
+
+    focus = position
+  }
+
+  /// Reveals a digit and focuses its cell, so the player sees where it went.
+  private func hint() {
+    var rng = SystemRandomNumberGenerator()
+
+    guard let position = try? game.revealHint(using: &rng) else { return }
+
+    focus = position
+    SoundPlayer.shared.play(.reveal)
   }
 
   /// Starts a new game, or asks first if the current one would lose progress.

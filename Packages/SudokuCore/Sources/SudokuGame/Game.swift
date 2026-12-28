@@ -117,6 +117,33 @@ public struct Game: Hashable, Codable, Sendable {
     notes[position.index].toggle(digit)
   }
 
+  /// Reveals the right digit in one cell picked at random, and returns where.
+  ///
+  /// The cell is picked among the empty ones or, once the grid is full, among those
+  /// holding a wrong digit. The digit is placed like one of the player's: it can be
+  /// changed or cleared afterwards. This is the only move that looks at the solution.
+  /// - Throws: ``MoveError/gameIsOver`` if the puzzle is solved, or
+  ///   ``MoveError/puzzleHasNoSolution`` if there is nothing to reveal. The game is
+  ///   unchanged.
+  @discardableResult
+  public mutating func revealHint(
+    using rng: inout some RandomNumberGenerator
+  ) throws(MoveError) -> Position {
+    if isSolved { throw .gameIsOver }
+
+    guard let solution = Solver.solve(puzzle) else { throw .puzzleHasNoSolution }
+
+    let board = board
+    let empty = Position.all.filter { board[$0] == nil }
+    let candidates = empty.isEmpty ? Position.all.filter { board[$0] != solution[$0] } : empty
+
+    // Never empty: a full grid that isn't solved differs from the solution somewhere.
+    let position = candidates.randomElement(using: &rng)!
+    entries[position] = solution[position]
+
+    return position
+  }
+
   private func ensureEditable(_ position: Position) throws(MoveError) {
     if isSolved { throw .gameIsOver }
     if puzzle[position] != nil { throw .cellIsGiven }
@@ -133,6 +160,9 @@ public enum MoveError: Error, Hashable, Sendable {
 
   /// Notes can't change while a digit sits in the cell.
   case cellHasDigit
+
+  /// The puzzle can't be solved, so no digit can be revealed.
+  case puzzleHasNoSolution
 }
 
 extension Game {

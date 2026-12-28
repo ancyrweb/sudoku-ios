@@ -353,3 +353,106 @@ struct ConflictsTests {
     #expect(game.conflicts.isEmpty)
   }
 }
+
+struct HintTests {
+  @Test func revealsTheRightDigitInAnEmptyCell() throws {
+    var game = Game.sample
+    var rng = SeededGenerator(seed: 1)
+
+    let position = try game.revealHint(using: &rng)
+
+    #expect(Game.sample.cell(at: position) == .empty)
+    #expect(game.cell(at: position) == .entry(FinishTests.solution[position]!))
+    #expect(game.board.filledCount == Game.sample.board.filledCount + 1)
+  }
+
+  @Test func theSameSeedRevealsTheSameCell() throws {
+    var first = Game.sample
+    var second = Game.sample
+    var firstRNG = SeededGenerator(seed: 7)
+    var secondRNG = SeededGenerator(seed: 7)
+
+    try first.revealHint(using: &firstRNG)
+    try second.revealHint(using: &secondRNG)
+
+    #expect(first == second)
+  }
+
+  @Test func leavesWrongDigitsAloneWhileCellsAreEmpty() throws {
+    let wrongCell = try #require(FinishTests.emptyCells.first)
+    let wrong = try #require(Digit.all.first { $0 != FinishTests.solution[wrongCell] })
+    var game = Game.sample
+    var rng = SeededGenerator(seed: 1)
+    try game.place(wrong, at: wrongCell)
+
+    for _ in 1..<FinishTests.emptyCells.count { try game.revealHint(using: &rng) }
+
+    #expect(game.board.filledCount == 81)
+    #expect(game.cell(at: wrongCell) == .entry(wrong))
+    #expect(game.isSolved == false)
+  }
+
+  @Test func correctsAWrongDigitOnceTheGridIsFull() throws {
+    let wrongCell = try #require(FinishTests.emptyCells.last)
+    let wrong = try #require(Digit.all.first { $0 != FinishTests.solution[wrongCell] })
+    var game = try FinishTests().almostSolved(skipping: wrongCell)
+    var rng = SeededGenerator(seed: 1)
+    try game.place(wrong, at: wrongCell)
+
+    let position = try game.revealHint(using: &rng)
+
+    #expect(position == wrongCell)
+    #expect(game.isSolved)
+  }
+
+  @Test func aRevealedDigitCanBeChangedOrCleared() throws {
+    var game = Game.sample
+    var rng = SeededGenerator(seed: 1)
+    let position = try game.revealHint(using: &rng)
+
+    try game.clear(at: position)
+
+    #expect(game.cell(at: position) == .empty)
+  }
+
+  @Test func hidesTheNotesOfTheRevealedCell() throws {
+    let last = try #require(FinishTests.emptyCells.last)
+    var game = try FinishTests().almostSolved(skipping: last)
+    var rng = SeededGenerator(seed: 1)
+    try game.toggleNote(Digit(1)!, at: last)
+
+    try game.revealHint(using: &rng)
+
+    #expect(game.notes(at: last).isEmpty)
+  }
+
+  @Test func countsAsProgress() throws {
+    var game = Game.sample
+    var rng = SeededGenerator(seed: 1)
+
+    try game.revealHint(using: &rng)
+
+    #expect(game.isInProgress)
+  }
+
+  @Test func aSolvedGameRefusesHints() throws {
+    let last = try #require(FinishTests.emptyCells.last)
+    var game = try FinishTests().almostSolved(skipping: last)
+    var rng = SeededGenerator(seed: 1)
+    try game.revealHint(using: &rng)
+    let solved = game
+
+    #expect(throws: MoveError.gameIsOver) { try game.revealHint(using: &rng) }
+    #expect(game == solved)
+  }
+
+  @Test func aPuzzleWithoutSolutionHasNoHint() throws {
+    // Two 5s in the first row.
+    let puzzle = try #require(Grid("55" + String(repeating: ".", count: 79)))
+    var game = Game(puzzle: puzzle, difficulty: .easy)
+    var rng = SeededGenerator(seed: 1)
+
+    #expect(throws: MoveError.puzzleHasNoSolution) { try game.revealHint(using: &rng) }
+    #expect(game.board == puzzle)
+  }
+}

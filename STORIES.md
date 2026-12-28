@@ -211,6 +211,25 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S13 — Get a hint  ·  S
+
+> As a player, I want the game to reveal one digit when I'm stuck,
+> so that I can get going again without giving up on the puzzle.
+
+**Acceptance criteria**
+- Until the puzzle is solved, the player can ask for a hint at any time: the game puts
+  the right digit in one cell, and the player can tell which.
+- The cell is picked at random among the empty ones. When none is empty (the grid is
+  full but wrong somewhere), it is picked among the cells holding a wrong digit, which
+  is replaced.
+- A revealed digit is like one the player placed: it can be changed or cleared, it
+  counts as progress (S6) and it is kept with the rest (S7).
+- A hint can place the last digit, which solves the puzzle (S4).
+- Hints are the only time the game uses the solution. Without one, a wrong digit is
+  still never pointed out (S10).
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -242,3 +261,6 @@ These are technical guidelines, not part of the stories themselves.
 - **S12:** sounds belong to the front end, like the focus. The app plays them; the game
   layer knows nothing about them, and the CLI stays silent. So the acceptance test has
   no step for this story.
+- **S13:** a revealed digit isn't told apart from the player's own afterwards.
+- **S13:** hints fill empty cells before correcting wrong digits, so asking for one
+  doesn't give away a mistake while there is still something to fill.

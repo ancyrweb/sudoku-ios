@@ -54,7 +54,7 @@ func play(_ session: inout Session) {
 
 func play(_ game: Game, using rng: some RandomNumberGenerator) {
   var rng = rng
-  var session = Session(game: game) { difficulty in
+  var session = Session(game: game, rng: SystemRandomNumberGenerator()) { difficulty in
     .generate(difficulty, using: &rng)
   }
 

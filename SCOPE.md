@@ -95,6 +95,11 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Each action has its own sound.
 - They mix with whatever else is playing and follow the device's silent setting.
 
+### 1.9 Hint
+- A hint button reveals the right digit of one cell picked at random, and selects that
+  cell so I see where it went.
+- It fills empty cells first; when none is left, it corrects a wrong digit.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)
@@ -118,7 +123,6 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Undo / redo
 - Auto-cleanup of notes (placing a digit removes it from notes in its row, column
   and box)
-- Hint: a button that reveals the digit of one cell picked at random
 - Solve: a button that reveals the remaining digits one after the other until the
   puzzle is solved, like an animation
 - Timer: shows how long I've spent in the current game

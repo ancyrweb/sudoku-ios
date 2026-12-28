@@ -17,6 +17,8 @@ final class SoundPlayer {
     case note
     /// Cleared a cell.
     case erase
+    /// Was shown a digit by the game.
+    case reveal
 
     /// The tone to synthesize for this sound.
     fileprivate var tone: Tone {
@@ -25,6 +27,7 @@ final class SoundPlayer {
       case .place: Tone(from: 700, to: 500, duration: 0.09, gain: 0.35)
       case .note: Tone(from: 1050, to: 1050, duration: 0.05, gain: 0.2)
       case .erase: Tone(from: 400, to: 260, duration: 0.09, gain: 0.3)
+      case .reveal: Tone(from: 620, to: 930, duration: 0.12, gain: 0.3)
       }
     }
   }

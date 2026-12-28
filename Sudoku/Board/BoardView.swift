@@ -4,11 +4,14 @@ import SwiftUI
 
 /// The 9×9 board: cells plus grid lines, always square.
 ///
-/// Tapping a cell focuses it. The focused cell and its peers are highlighted, and so
+/// Tapping a cell asks to focus it. The focused cell and its peers are highlighted, and so
 /// are the other cells and notes holding the focused cell's digit.
 struct BoardView: View {
   let game: Game
-  @Binding var focus: Position?
+  let focus: Position?
+
+  /// Called with the cell the player tapped.
+  let onSelect: (Position) -> Void
 
   var body: some View {
     GeometryReader { proxy in
@@ -27,7 +30,7 @@ struct BoardView: View {
             isInConflict: conflicts.contains(position),
             side: cellSide
           )
-          .onTapGesture { focus = position }
+          .onTapGesture { onSelect(position) }
           .offset(
             x: CGFloat(position.column) * cellSide,
             y: CGFloat(position.row) * cellSide)
@@ -83,6 +86,6 @@ private struct GridLines: View {
 #Preview {
   @Previewable @State var focus = Position(row: 4, column: 4)
 
-  BoardView(game: .sample, focus: $focus)
+  BoardView(game: .sample, focus: focus, onSelect: { focus = $0 })
     .padding()
 }

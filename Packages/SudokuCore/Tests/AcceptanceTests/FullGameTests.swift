@@ -273,6 +273,38 @@ struct FullGameTests {
     #expect(game.conflicts.isEmpty)
   }
 
+  @Test("Getting unstuck with hints")
+  func getsHints() throws {
+    var game = Game.sample
+    var rng = SeededGenerator(seed: 13)
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    let wrong = try #require(Digit.all.first { $0 != solution[r1c3] })
+
+    // S13 — a hint puts the right digit in an empty cell, and says which.
+    let revealed = try game.revealHint(using: &rng)
+
+    #expect(Game.sample.cell(at: revealed) == .empty)
+    #expect(game.cell(at: revealed) == .entry(solution[revealed]!))
+    #expect(game.isInProgress)
+
+    // A revealed digit is the player's to change, like any other.
+    try game.clear(at: revealed)
+    #expect(game.cell(at: revealed) == .empty)
+
+    // Hints fill the empty cells first, leaving the player's mistake alone...
+    try game.place(wrong, at: r1c3)
+
+    while game.board.filledCount < 81 { try game.revealHint(using: &rng) }
+
+    #expect(game.cell(at: r1c3) == .entry(wrong))
+    #expect(game.isSolved == false)
+
+    // ...then the next one corrects it, and here that solves the puzzle.
+    #expect(try game.revealHint(using: &rng) == r1c3)
+    #expect(game.isSolved)
+    #expect(throws: MoveError.gameIsOver) { try game.revealHint(using: &rng) }
+  }
+
   @Test("Levels that match the reasoning a puzzle needs")
   func levelsMatchTheReasoning() async throws {
     let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")
