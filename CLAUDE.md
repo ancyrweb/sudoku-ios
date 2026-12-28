@@ -48,9 +48,11 @@ swift format lint --strict --recursive --parallel Packages Sudoku
 
 # Coverage of the package (llvm-cov show <same args> <file> for line detail).
 # main.swift is excluded: it is only the CLI's I/O loop, with no logic to test.
+# There is one test bundle per test target, so every one of them is passed.
 (cd Packages/SudokuCore && swift test --enable-code-coverage \
   && BIN=$(swift build --show-bin-path) \
-  && xcrun llvm-cov report "$BIN/SudokuCorePackageTests.xctest/Contents/MacOS/SudokuCorePackageTests" \
+  && xcrun llvm-cov report \
+    $(for t in "$BIN"/*.xctest; do echo "-object $t/Contents/MacOS/$(basename "$t" .xctest)"; done) \
     -instr-profile "$BIN/codecov/default.profdata" \
     -ignore-filename-regex='(\.build|Tests)/|SudokuCLI/main\.swift')
 
