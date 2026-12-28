@@ -125,6 +125,16 @@ enum BoardText {
     return lines.joined(separator: "\n")
   }
 
+  /// How one note spot reads: `.` when unnoted, `*` for the focused digit, else the digit.
+  private static func noteMark(
+    _ digit: Digit, isNoted: Bool, highlights: Highlights
+  ) -> Character {
+    if isNoted == false { return "." }
+    if highlights.emphasizes(note: digit) { return "*" }
+
+    return Character(digit.description)
+  }
+
   /// One of the three lines of a cell in ``renderNotes(_:focus:)``.
   private static func noteBand(
     _ band: Int, of game: Game, at position: Position, highlights: Highlights
@@ -142,9 +152,7 @@ enum BoardText {
       return String(
         (1...3).map { offset in
           let digit = Digit(band * 3 + offset)!
-          guard notes.contains(digit) else { return "." }
-
-          return highlights.emphasizes(note: digit) ? "*" : Character(digit.description)
+          return noteMark(digit, isNoted: notes.contains(digit), highlights: highlights)
         })
     }
   }
