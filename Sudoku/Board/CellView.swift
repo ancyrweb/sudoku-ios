@@ -5,19 +5,23 @@ import SwiftUI
 /// One cell of the board.
 ///
 /// Givens and the player's digits are styled differently, and an empty cell shows its
-/// notes in a 3×3 layout. The background shows whether the cell is focused, a peer of
-/// the focused cell, or neither.
+/// notes in a 3×3 layout. The background shows whether the cell is focused, holds the
+/// focused cell's digit, is a peer of the focused cell, or none of these.
 struct CellView: View {
   /// How a cell relates to the focused cell.
   enum Highlight {
     case none
     case peer
+    case sameDigit
     case focused
   }
 
   let cell: Cell
   let notes: DigitSet
   let highlight: Highlight
+
+  /// The note digit to make stand out, if any: the focused cell's digit.
+  let emphasizedNote: Digit?
   let side: CGFloat
 
   var body: some View {
@@ -30,7 +34,7 @@ struct CellView: View {
           .font(.system(size: side * 0.6, weight: cell.isGiven ? .semibold : .regular))
           .foregroundStyle(cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
       } else if notes.isEmpty == false {
-        NotesGrid(notes: notes, side: side)
+        NotesGrid(notes: notes, emphasized: emphasizedNote, side: side)
       }
     }
     .frame(width: side, height: side)
@@ -41,6 +45,8 @@ struct CellView: View {
     switch highlight {
     case .none: AnyShapeStyle(.clear)
     case .peer: AnyShapeStyle(.tint.opacity(0.12))
+    // Another hue, so the same digit stands out from the peers it often sits among.
+    case .sameDigit: AnyShapeStyle(.orange.opacity(0.3))
     case .focused: AnyShapeStyle(.tint.opacity(0.35))
     }
   }
@@ -49,6 +55,7 @@ struct CellView: View {
 /// A cell's notes, each digit in its own spot: 1 top-left to 9 bottom-right.
 private struct NotesGrid: View {
   let notes: DigitSet
+  let emphasized: Digit?
   let side: CGFloat
 
   var body: some View {
@@ -58,10 +65,15 @@ private struct NotesGrid: View {
           ForEach(1...3, id: \.self) { offset in
             let digit = Digit(row * 3 + offset)!
 
+            let isEmphasized = digit == emphasized
+
             Text(notes.contains(digit) ? digit.description : " ")
-              .font(.system(size: side * 0.24, weight: .medium))
-              .foregroundStyle(.secondary)
+              .font(.system(size: side * 0.24, weight: isEmphasized ? .heavy : .medium))
+              .foregroundStyle(isEmphasized ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
               .frame(width: side / 3.4, height: side / 3.4)
+              .background(
+                isEmphasized && notes.contains(digit) ? Color.orange.opacity(0.2) : .clear,
+                in: Circle())
           }
         }
       }

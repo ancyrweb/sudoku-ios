@@ -5,7 +5,8 @@ import SudokuGame
 ///
 /// Givens are bare (` 5 `), the player's digits are in brackets (`[5]`), empty cells
 /// show a dot (` · `), and empty cells with notes show ` ∴ `. The focused cell's row and
-/// column are marked with arrows, and the focused cell itself with `>5<`.
+/// column are marked with arrows, and the focused cell itself with `>5<`. Other cells
+/// holding the focused cell's digit show as `*5*` (given) or `{5}` (the player's).
 enum BoardText {
   static func render(_ game: Game, focus: Position?) -> String {
     var lines: [String] = []
@@ -40,11 +41,12 @@ enum BoardText {
 
   private static func rowLine(_ row: Int, of game: Game, focus: Position?) -> String {
     let marker = focus?.row == row ? ">" : " "
+    let highlights = game.highlights(focus: focus)
     var line = " \(marker)\(row + 1) |"
 
     for column in 0..<9 {
       let position = Position(row: row, column: column)!
-      line += cellText(game, at: position, isFocused: position == focus)
+      line += cellText(game, at: position, highlights: highlights)
 
       if column % 3 == 2 { line += "|" }
     }
@@ -52,16 +54,20 @@ enum BoardText {
     return line
   }
 
-  private static func cellText(_ game: Game, at position: Position, isFocused: Bool) -> String {
+  private static func cellText(
+    _ game: Game, at position: Position, highlights: Highlights
+  ) -> String {
     let cell = game.cell(at: position)
     let hasNotes = game.notes(at: position).isEmpty == false
     let symbol = cell.digit?.description ?? (hasNotes ? "∴" : "·")
+    let isSameDigit = highlights.holdsDigit(position)
 
-    if isFocused { return ">\(symbol)<" }
+    if position == highlights.focus { return ">\(symbol)<" }
 
     switch cell {
-    case .entry: return "[\(symbol)]"
-    case .given, .empty: return " \(symbol) "
+    case .entry: return isSameDigit ? "{\(symbol)}" : "[\(symbol)]"
+    case .given: return isSameDigit ? "*\(symbol)*" : " \(symbol) "
+    case .empty: return " \(symbol) "
     }
   }
 
@@ -83,9 +89,11 @@ enum BoardText {
 
   /// The board with every cell drawn as 3×3 characters, to read all the notes at once.
   ///
-  /// A note shows as its digit in its own spot (1 top-left … 9 bottom-right). A given
-  /// shows as its digit in the middle, the player's digits as `[5]`.
-  static func renderNotes(_ game: Game) -> String {
+  /// A note shows as its digit in its own spot (1 top-left … 9 bottom-right), or as `*`
+  /// when it's the focused cell's digit. A given shows as its digit in the middle, the
+  /// player's digits as `[5]`.
+  static func renderNotes(_ game: Game, focus: Position? = nil) -> String {
+    let highlights = game.highlights(focus: focus)
     let separator =
       "+"
       + Array(repeating: String(repeating: "-", count: 11), count: 3)
@@ -98,7 +106,7 @@ enum BoardText {
 
         for column in 0..<9 {
           let position = Position(row: row, column: column)!
-          line += noteBand(band, of: game, at: position)
+          line += noteBand(band, of: game, at: position, highlights: highlights)
           line += column % 3 == 2 ? "|" : " "
         }
 
@@ -111,8 +119,10 @@ enum BoardText {
     return lines.joined(separator: "\n")
   }
 
-  /// One of the three lines of a cell in ``renderNotes(_:)``.
-  private static func noteBand(_ band: Int, of game: Game, at position: Position) -> String {
+  /// One of the three lines of a cell in ``renderNotes(_:focus:)``.
+  private static func noteBand(
+    _ band: Int, of game: Game, at position: Position, highlights: Highlights
+  ) -> String {
     switch game.cell(at: position) {
     case .given(let digit):
       return band == 1 ? " \(digit) " : "   "
@@ -126,7 +136,9 @@ enum BoardText {
       return String(
         (1...3).map { offset in
           let digit = Digit(band * 3 + offset)!
-          return notes.contains(digit) ? Character(digit.description) : "."
+          guard notes.contains(digit) else { return "." }
+
+          return highlights.emphasizes(note: digit) ? "*" : Character(digit.description)
         })
     }
   }

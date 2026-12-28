@@ -58,7 +58,7 @@ struct Session {
       }
 
     case .showNotes:
-      return BoardText.renderNotes(game)
+      return BoardText.renderNotes(game, focus: focus)
 
     case .newGame(let difficulty):
       return newGame(difficulty ?? game.difficulty)
@@ -136,6 +136,7 @@ struct Session {
       help      show this help
       quit      leave the game
     Your digits are shown in [brackets], cells with notes as ∴. Arrows mark the focused
-    cell's row and column.
+    cell's row and column; other cells with its digit show as *5* or {5} (and as * in
+    the notes board).
     """
 }

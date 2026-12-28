@@ -216,4 +216,36 @@ struct FullGameTests {
     #expect(game.notes(at: r1c3).isEmpty)
     #expect(game.isInProgress == false)
   }
+
+  @Test("Spotting every instance of a digit")
+  func spotsADigit() throws {
+    var game = Game.sample
+    let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    let r3c1 = try #require(Position(row: 2, column: 0))
+    let five = Digit(5)!
+
+    // S9 — focusing a 5 brings out the other 5s, givens and the player's alike...
+    try game.place(five, at: r1c3)
+    var highlights = game.highlights(focus: r1c1)
+
+    #expect(highlights.digit == five)
+    #expect(highlights.holdsDigit(r1c3))
+    #expect(Position.all.filter(highlights.holdsDigit).count == 3)
+
+    // ...and 5 in notes.
+    try game.clear(at: r1c3)
+    try game.toggleNote(five, at: r3c1)
+    highlights = game.highlights(focus: r1c1)
+
+    #expect(highlights.holdsDigit(r1c3) == false)  // follows the change immediately
+    #expect(game.notes(at: r3c1).contains(five) && highlights.emphasizes(note: five))
+
+    // An empty cell brings out no digit, though its peers still stand out (S2).
+    highlights = game.highlights(focus: r1c3)
+
+    #expect(highlights.digit == nil)
+    #expect(Position.all.contains(where: highlights.holdsDigit) == false)
+    #expect(highlights.isPeer(r1c1))
+  }
 }

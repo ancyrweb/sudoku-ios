@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The 9×9 board: cells plus grid lines, always square.
 ///
-/// Tapping a cell focuses it. The focused cell and its peers are highlighted.
+/// Tapping a cell focuses it. The focused cell and its peers are highlighted, and so
+/// are the other cells and notes holding the focused cell's digit.
 struct BoardView: View {
   let game: Game
   @Binding var focus: Position?
@@ -13,13 +14,15 @@ struct BoardView: View {
     GeometryReader { proxy in
       let side = min(proxy.size.width, proxy.size.height)
       let cellSide = side / 9
+      let highlights = game.highlights(focus: focus)
 
       ZStack(alignment: .topLeading) {
         ForEach(Position.all, id: \.self) { position in
           CellView(
             cell: game.cell(at: position),
             notes: game.notes(at: position),
-            highlight: highlight(for: position),
+            highlight: highlight(for: position, in: highlights),
+            emphasizedNote: highlights.digit,
             side: cellSide
           )
           .onTapGesture { focus = position }
@@ -36,11 +39,10 @@ struct BoardView: View {
     .aspectRatio(1, contentMode: .fit)
   }
 
-  private func highlight(for position: Position) -> CellView.Highlight {
-    guard let focus else { return .none }
-
-    if position == focus { return .focused }
-    if position.isPeer(of: focus) { return .peer }
+  private func highlight(for position: Position, in highlights: Highlights) -> CellView.Highlight {
+    if position == highlights.focus { return .focused }
+    if highlights.holdsDigit(position) { return .sameDigit }
+    if highlights.isPeer(position) { return .peer }
 
     return .none
   }

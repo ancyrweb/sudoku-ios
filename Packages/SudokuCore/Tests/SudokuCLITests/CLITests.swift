@@ -337,3 +337,37 @@ struct NotesCommandTests {
     #expect(session.handle(.showNotes) == BoardText.renderNotes(.sample))
   }
 }
+
+struct SameDigitTests {
+  @Test func marksOtherCellsHoldingTheFocusedDigit() throws {
+    var game = Game.sample
+    let r1c1 = try #require(Position(row: 0, column: 0))  // a given 5
+    try game.place(Digit(5)!, at: try #require(Position(row: 2, column: 0)))  // r3c1
+
+    let lines = BoardText.render(game, focus: r1c1).split(separator: "\n").map(String.init)
+
+    #expect(lines[3] == " >1 |>5< 3  · | ·  7  · | ·  ·  · |")
+    #expect(lines[4] == "  2 | 6  ·  · | 1  9 *5*| ·  ·  · |")  // the given at r2c6
+    #expect(lines[5] == "  3 |{5} 9  8 | ·  ·  · | ·  6  · |")  // the player's at r3c1
+  }
+
+  @Test func marksTheFocusedDigitInNotes() throws {
+    var game = Game.sample
+    let r1c3 = try #require(Position(row: 0, column: 2))
+    try game.toggleNote(Digit(5)!, at: r1c3)
+    try game.toggleNote(Digit(4)!, at: r1c3)
+    let r1c1 = try #require(Position(row: 0, column: 0))
+
+    let lines = BoardText.renderNotes(game, focus: r1c1).split(separator: "\n")
+
+    #expect(lines[2].hasPrefix("| 5   3  4*."))
+  }
+
+  @Test func showNotesUsesTheFocus() {
+    var session = Session.sample()
+    let r1c1 = Position(row: 0, column: 0)!
+    _ = session.handle(.focus(r1c1))
+
+    #expect(session.handle(.showNotes) == BoardText.renderNotes(.sample, focus: r1c1))
+  }
+}
