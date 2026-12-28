@@ -247,6 +247,24 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S15 — See how long I've been playing  ·  S
+
+> As a player, I want to see how long I've spent on the current game,
+> so that I know how I'm doing and can try to do better next time.
+
+**Acceptance criteria**
+- Every game keeps the time the player has spent on it, starting from zero, and the
+  player can always see it.
+- Time only counts while the player is in the game: not while they are away from it,
+  nor while a puzzle is being prepared or the game is solving it (S14).
+- When the puzzle is solved the time stops for good, and stays visible.
+- The time is kept with the rest of the progress (S7). Games saved before it existed
+  resume from zero.
+- Time alone isn't progress: a game the player only looked at is still replaced
+  without confirmation (S6).
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -283,3 +301,6 @@ These are technical guidelines, not part of the stories themselves.
   doesn't give away a mistake while there is still something to fill.
 - **S14:** the pace of the reveal belongs to the front end. The app shows one digit
   after the other; the CLI reveals them all at once.
+- **S15:** the game has no clock: front ends tell it how much time went by. The app
+  counts whole seconds while it is on screen; the CLI counts the time taken to type
+  each line.

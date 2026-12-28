@@ -33,7 +33,11 @@ func play(_ session: inout Session) {
 
     print("> ", terminator: "")
 
+    let asked = ContinuousClock.now
+
     guard let line = readLine() else { return }
+
+    session.spend(ContinuousClock.now - asked)
 
     if line.allSatisfy(\.isWhitespace) { continue }
 
@@ -42,7 +46,10 @@ func play(_ session: inout Session) {
       continue
     }
 
-    if command == .quit { return }
+    if command == .quit {
+      save(session.game)
+      return
+    }
 
     if let message = session.handle(command) {
       print(message)

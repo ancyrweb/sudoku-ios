@@ -12,7 +12,7 @@ enum BoardText {
   static func render(_ game: Game, focus: Position?) -> String {
     var lines: [String] = []
 
-    lines.append("    \(game.difficulty.name)")
+    lines.append("    \(game.difficulty.name) · \(clock(game.elapsed))")
     lines.append(columnHeader(focus: focus))
     lines.append(separator)
 
@@ -23,6 +23,17 @@ enum BoardText {
     }
 
     return lines.joined(separator: "\n")
+  }
+
+  /// The time spent, like `7:05`, or `1:07:05` from an hour on.
+  static func clock(_ elapsed: Duration) -> String {
+    let total = Int(elapsed.components.seconds)
+    let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60)
+    let padded = { (value: Int) in value < 10 ? "0\(value)" : "\(value)" }
+
+    return hours > 0
+      ? "\(hours):\(padded(minutes)):\(padded(seconds))"
+      : "\(minutes):\(padded(seconds))"
   }
 
   private static let separator = "    +---------+---------+---------+"

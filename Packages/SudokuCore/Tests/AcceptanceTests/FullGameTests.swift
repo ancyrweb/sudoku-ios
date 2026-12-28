@@ -319,6 +319,37 @@ struct FullGameTests {
     #expect(abandoned.isInProgress == false)
   }
 
+  @Test("Keeping track of the time spent")
+  func keepsTime() throws {
+    let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")
+    let saved = SavedGames(store: FileGameStore(url: file))
+    var game = Game.sample
+    let toFill = Position.all.filter { game.cell(at: $0) == .empty }
+
+    // S15 — a game starts at zero and adds up the time the player spends in it. Time
+    // alone isn't progress: the game can still be replaced without asking.
+    #expect(game.elapsed == .zero)
+
+    game.spend(.seconds(40))
+    game.spend(.seconds(35))
+
+    #expect(game.elapsed == .seconds(75))
+    #expect(game.isInProgress == false)
+
+    // The time comes back with the rest of the game.
+    try saved.save(game)
+    game = try #require(saved.load())
+
+    #expect(game.elapsed == .seconds(75))
+
+    // Once the puzzle is solved, the time stops for good.
+    for position in toFill { try game.place(solution[position]!, at: position) }
+    game.spend(.seconds(60))
+
+    #expect(game.isSolved)
+    #expect(game.elapsed == .seconds(75))
+  }
+
   @Test("Levels that match the reasoning a puzzle needs")
   func levelsMatchTheReasoning() async throws {
     let file = URL.temporaryDirectory.appending(components: "sudoku-\(UUID())", "game.json")

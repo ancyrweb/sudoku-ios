@@ -275,7 +275,7 @@ struct NewGameCommandTests {
   @Test func boardShowsTheLevel() {
     let firstLine = BoardText.render(.sample, focus: nil).split(separator: "\n")[0]
 
-    #expect(firstLine == "    Medium")
+    #expect(firstLine == "    Medium · 0:00")
   }
 }
 
@@ -484,5 +484,28 @@ struct SolveCommandTests {
 
   @Test func helpMentionsSolve() {
     #expect(Session.help.contains("solve"))
+  }
+}
+
+struct ClockTests {
+  @Test func showsMinutesAndSeconds() {
+    #expect(BoardText.clock(.zero) == "0:00")
+    #expect(BoardText.clock(.seconds(65)) == "1:05")
+    #expect(BoardText.clock(.milliseconds(59_999)) == "0:59")
+    #expect(BoardText.clock(.seconds(754)) == "12:34")
+  }
+
+  @Test func showsHoursFromOneHourOn() {
+    #expect(BoardText.clock(.seconds(3600)) == "1:00:00")
+    #expect(BoardText.clock(.seconds(4025)) == "1:07:05")
+  }
+
+  @Test func theBoardShowsTheTimeSpent() {
+    var session = Session.sample()
+
+    session.spend(.seconds(125))
+    let firstLine = BoardText.render(session.game, focus: nil).split(separator: "\n")[0]
+
+    #expect(firstLine == "    Medium · 2:05")
   }
 }

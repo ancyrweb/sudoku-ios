@@ -105,6 +105,10 @@ Detailed behaviour: [STORIES.md](STORIES.md).
   solved, like an animation.
 - If I've started working on the puzzle, I must confirm first.
 
+### 1.11 Timer
+- Shows how long I've spent in the current game, and stops when it's solved.
+- Only counts while the game is on screen, and is saved with the game.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)
@@ -128,7 +132,6 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Undo / redo
 - Auto-cleanup of notes (placing a digit removes it from notes in its row, column
   and box)
-- Timer: shows how long I've spent in the current game
 - Sync between my devices through iCloud (needs a paid Apple Developer account)
 - Statistics (games solved, best times per difficulty)
 - Daily puzzle

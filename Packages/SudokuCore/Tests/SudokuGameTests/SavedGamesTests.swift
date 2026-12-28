@@ -55,6 +55,29 @@ struct GameCodingTests {
     #expect(try JSONDecoder().decode(Game.self, from: data) == game)
   }
 
+  @Test func roundTripsTheTimeSpentInMilliseconds() throws {
+    var game = Game.sample
+    game.spend(.milliseconds(125_250))
+
+    let data = try JSONEncoder().encode(game)
+    let text = String(decoding: data, as: UTF8.self)
+
+    #expect(text.contains(#""elapsedMilliseconds":125250"#))
+    #expect(try JSONDecoder().decode(Game.self, from: data) == game)
+  }
+
+  @Test func rejectsANegativeTime() throws {
+    let puzzle = Game.sample.puzzle.compactDescription
+    let entries = String(repeating: ".", count: 81)
+    let json =
+      #"{"puzzle":"\#(puzzle)","difficulty":"medium","entries":"\#(entries)","elapsedMilliseconds":-1}"#
+
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(Game.self, from: Data(json.utf8))
+    }
+  }
+
+  // Also a game saved before the time spent was kept: it resumes at zero.
   @Test func readsGamesSavedBeforeNotesExisted() throws {
     let puzzle = Game.sample.puzzle.compactDescription
     let entries = String(repeating: ".", count: 81)

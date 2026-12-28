@@ -46,6 +46,11 @@ struct Session {
     self.makeGame = makeGame
   }
 
+  /// Counts `time` as spent on the game: what the player took to type a line.
+  mutating func spend(_ time: Duration) {
+    game.spend(time)
+  }
+
   /// Applies `command` and returns a message for the player, if there is one to show.
   ///
   /// ``Command/quit`` is handled by the caller. While an action waits for confirmation,
@@ -215,6 +220,7 @@ struct Session {
       new hard  start a new game: easy, medium or hard ("new" keeps the level)
       help      show this help
       quit      leave the game
+    The time you've spent on the puzzle is shown above the board, next to the level.
     Your digits are shown in [brackets], cells with notes as ∴. Arrows mark the focused
     cell's row and column; other cells with its digit show as *5* or {5} (and as * in
     the notes board). Digits repeated in a row, column or box show as !5!.

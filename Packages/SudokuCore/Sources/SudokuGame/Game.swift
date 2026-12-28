@@ -21,10 +21,16 @@ public struct Game: Hashable, Codable, Sendable {
   /// Kept under a placed digit, but hidden.
   private var notes: [DigitSet]
 
-  /// Starts a game on `puzzle`, with no digits placed yet.
+  /// How long the player has spent on this game so far.
+  ///
+  /// The game has no clock of its own: front ends report the time with ``spend(_:)``.
+  public private(set) var elapsed: Duration
+
+  /// Starts a game on `puzzle`, with no digits placed yet and no time spent.
   public init(puzzle: Grid, difficulty: Difficulty) {
     self.puzzle = puzzle
     self.difficulty = difficulty
+    self.elapsed = .zero
     self.entries = Grid()
     self.notes = Array(repeating: DigitSet(), count: 81)
   }
@@ -75,6 +81,16 @@ public struct Game: Hashable, Codable, Sendable {
     let hasWork = entries.filledCount > 0 || notes.contains { $0.isEmpty == false }
 
     return hasWork && isSolved == false
+  }
+
+  /// Counts `time` as spent on this game.
+  ///
+  /// Front ends call it while the player is in the game. Once the puzzle is solved the
+  /// time no longer moves, and a negative `time` is ignored.
+  public mutating func spend(_ time: Duration) {
+    guard isSolved == false, time > .zero else { return }
+
+    elapsed += time
   }
 
   /// Places `digit` at `position`, replacing any digit the player put there before.
@@ -216,11 +232,13 @@ extension Game {
     case difficulty
     case entries
     case notes
+    case elapsed = "elapsedMilliseconds"
   }
 
   /// Encodes the game.
   ///
-  /// Notes are written only for cells that have some, keyed like `"r1c3": "125"`.
+  /// Notes are written only for cells that have some, keyed like `"r1c3": "125"`. The
+  /// time spent is written in whole milliseconds.
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(puzzle, forKey: .puzzle)
@@ -231,12 +249,17 @@ extension Game {
     let byCell = Dictionary(uniqueKeysWithValues: written.map { ($0.description, notes[$0.index]) })
 
     try container.encode(byCell, forKey: .notes)
+
+    let (seconds, attoseconds) = elapsed.components
+
+    try container.encode(seconds * 1000 + attoseconds / 1_000_000_000_000_000, forKey: .elapsed)
   }
 
   /// Decodes a saved game.
   ///
-  /// Rejects a game where the player's digits or notes sit on givens. Games saved before
-  /// notes existed decode with no notes.
+  /// Rejects a game where the player's digits or notes sit on givens, or with a negative
+  /// time. Games saved before notes or the time existed decode with no notes and no time
+  /// spent.
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     let puzzle = try container.decode(Grid.self, forKey: .puzzle)
@@ -261,7 +284,15 @@ extension Game {
       notes[position.index] = digits
     }
 
+    let milliseconds = try container.decodeIfPresent(Int64.self, forKey: .elapsed) ?? 0
+
+    guard milliseconds >= 0 else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .elapsed, in: container, debugDescription: "A negative time spent.")
+    }
+
     self.puzzle = puzzle
+    self.elapsed = .milliseconds(milliseconds)
     self.difficulty = try container.decode(Difficulty.self, forKey: .difficulty)
     self.entries = entries
     self.notes = notes

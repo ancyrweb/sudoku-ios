@@ -456,3 +456,46 @@ struct HintTests {
     #expect(game.board == puzzle)
   }
 }
+
+struct ElapsedTimeTests {
+  @Test func aNewGameHasSpentNoTime() {
+    #expect(Game.sample.elapsed == .zero)
+  }
+
+  @Test func addsUpTheTimeSpent() {
+    var game = Game.sample
+
+    game.spend(.seconds(90))
+    game.spend(.milliseconds(500))
+
+    #expect(game.elapsed == .milliseconds(90_500))
+  }
+
+  @Test func ignoresNegativeTime() {
+    var game = Game.sample
+    game.spend(.seconds(10))
+
+    game.spend(.seconds(-4))
+
+    #expect(game.elapsed == .seconds(10))
+  }
+
+  @Test func stopsOnceSolved() throws {
+    let last = try #require(FinishTests.emptyCells.last)
+    var game = try FinishTests().almostSolved(skipping: last)
+    game.spend(.seconds(300))
+    try game.place(FinishTests.solution[last]!, at: last)
+
+    game.spend(.seconds(60))
+
+    #expect(game.elapsed == .seconds(300))
+  }
+
+  @Test func timeAloneIsNotProgress() {
+    var game = Game.sample
+
+    game.spend(.seconds(30))
+
+    #expect(game.isInProgress == false)
+  }
+}

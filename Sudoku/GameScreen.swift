@@ -12,6 +12,8 @@ struct GameScreen: View {
   /// Starts a new game at the given level, without asking: this screen asks first.
   let onNewGame: (Difficulty) -> Void
 
+  @Environment(\.scenePhase) private var scenePhase
+
   @State private var focus: Position?
 
   /// Whether digits go into notes rather than into cells.
@@ -67,6 +69,11 @@ struct GameScreen: View {
     } message: {
       Text("The game will finish the puzzle for you.")
     }
+    .task(id: isClockRunning) {
+      guard isClockRunning else { return }
+
+      await runClock()
+    }
     .task(id: isSolving) {
       guard isSolving else { return }
 
@@ -79,6 +86,20 @@ struct GameScreen: View {
     HStack {
       Text(game.difficulty.name)
         .font(.title.weight(.semibold))
+
+      Spacer()
+
+      Label {
+        Text(game.elapsed, format: timeFormat)
+          .monospacedDigit()
+      } icon: {
+        Image(systemName: "clock")
+      }
+      .font(.title3)
+      .foregroundStyle(.secondary)
+      .accessibilityLabel("Time spent")
+      .accessibilityValue(
+        Text(game.elapsed, format: .units(allowed: [.hours, .minutes, .seconds])))
 
       Spacer()
 
@@ -104,6 +125,24 @@ struct GameScreen: View {
           .font(.title3)
       }
       .disabled(isBusy)
+    }
+  }
+
+  /// Minutes and seconds, with hours from one hour on.
+  private var timeFormat: Duration.TimeFormatStyle {
+    game.elapsed < .seconds(3600)
+      ? .time(pattern: .minuteSecond) : .time(pattern: .hourMinuteSecond)
+  }
+
+  /// Whether time counts: the player is looking at a puzzle that is theirs to solve.
+  private var isClockRunning: Bool {
+    scenePhase == .active && isBusy == false && game.isSolved == false
+  }
+
+  /// Reports each second spent to the game, until the clock stops running.
+  private func runClock() async {
+    while (try? await Task.sleep(for: .seconds(1))) != nil {
+      game.spend(.seconds(1))
     }
   }
 
