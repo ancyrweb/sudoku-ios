@@ -21,13 +21,16 @@ enum Command: Equatable {
   /// `hint`: reveal the right digit in a cell picked at random.
   case hint
 
+  /// `solve`: reveal every remaining digit.
+  case solve
+
   /// `notes`: show the board with every cell's notes.
   case showNotes
 
   /// `new hard`, or `new` for the current level: start a new game.
   case newGame(Difficulty?)
 
-  /// `yes`/`y` or `no`/`n`: answer the question asked before replacing a game.
+  /// `yes`/`y` or `no`/`n`: answer the question asked before replacing or solving a game.
   case confirm(Bool)
 
   /// `help`, `h` or `?`.
@@ -78,6 +81,7 @@ enum Command: Equatable {
     case "new": .newGame(nil)
     case "notes": .showNotes
     case "hint": .hint
+    case "solve": .solve
     case "yes", "y": .confirm(true)
     case "no", "n": .confirm(false)
     default: nil

@@ -230,6 +230,23 @@ build order. Later stories come from its "Ideas for later".
 
 ---
 
+## S14 — Let the game finish the puzzle  ·  S
+
+> As a player, I want the game to solve the puzzle when I've had enough,
+> so that I can watch the solution unfold instead of walking away from it.
+
+**Acceptance criteria**
+- Until the puzzle is solved, the player can ask the game to solve it. The game then
+  reveals the right digit in each remaining cell, one after the other, as with
+  repeated hints (S13): empty cells first, then any wrong digit.
+- If the game is in progress, the player must confirm first, as for a new game (S6).
+  Backing out keeps the game as is.
+- While the solution unfolds, the player can't change the grid or start a new game.
+- The result is a solved game like any other (S4).
+- Whatever was revealed is kept (S7), even if the player leaves part-way.
+
+---
+
 ## How the stories are built
 
 These are technical guidelines, not part of the stories themselves.
@@ -264,3 +281,5 @@ These are technical guidelines, not part of the stories themselves.
 - **S13:** a revealed digit isn't told apart from the player's own afterwards.
 - **S13:** hints fill empty cells before correcting wrong digits, so asking for one
   doesn't give away a mistake while there is still something to fill.
+- **S14:** the pace of the reveal belongs to the front end. The app shows one digit
+  after the other; the CLI reveals them all at once.

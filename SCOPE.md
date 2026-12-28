@@ -100,6 +100,11 @@ Detailed behaviour: [STORIES.md](STORIES.md).
   cell so I see where it went.
 - It fills empty cells first; when none is left, it corrects a wrong digit.
 
+### 1.10 Solve
+- A solve button reveals the remaining digits one after the other until the puzzle is
+  solved, like an animation.
+- If I've started working on the puzzle, I must confirm first.
+
 ---
 
 ## 2. Basics that are implied (needed to play at all)
@@ -123,8 +128,6 @@ Detailed behaviour: [STORIES.md](STORIES.md).
 - Undo / redo
 - Auto-cleanup of notes (placing a digit removes it from notes in its row, column
   and box)
-- Solve: a button that reveals the remaining digits one after the other until the
-  puzzle is solved, like an animation
 - Timer: shows how long I've spent in the current game
 - Sync between my devices through iCloud (needs a paid Apple Developer account)
 - Statistics (games solved, best times per difficulty)

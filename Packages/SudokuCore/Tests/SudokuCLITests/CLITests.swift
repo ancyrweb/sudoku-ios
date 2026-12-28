@@ -257,7 +257,7 @@ struct NewGameCommandTests {
 
     #expect(message == "Keeping the current game.")
     #expect(session.game == inProgress)
-    #expect(session.pendingNewGame == nil)
+    #expect(session.pending == nil)
   }
 
   @Test func anyOtherCommandBacksOut() {
@@ -267,7 +267,7 @@ struct NewGameCommandTests {
 
     _ = session.handle(.focus(empty))
 
-    #expect(session.pendingNewGame == nil)
+    #expect(session.pending == nil)
     #expect(session.handle(.confirm(true)) == "There is nothing to confirm.")
     #expect(session.game.difficulty == Game.sample.difficulty)
   }
@@ -429,5 +429,60 @@ struct HintCommandTests {
 
   @Test func helpMentionsHints() {
     #expect(Session.help.contains("hint"))
+  }
+}
+
+struct SolveCommandTests {
+  let empty = Position(row: 0, column: 2)!  // empty in the sample
+
+  @Test func parsesSolve() {
+    #expect(Command(parsing: "solve") == .solve)
+  }
+
+  @Test func solvesAnUntouchedGameRightAway() {
+    var session = Session.sample()
+    _ = session.handle(.focus(empty))
+
+    let message = session.handle(.solve)
+
+    #expect(message == "Revealed the last 51 digits.")
+    #expect(session.game.isSolved)
+    #expect(session.focus == nil)
+  }
+
+  @Test func asksBeforeFinishingAGameInProgress() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(1)!, at: empty))  // wrong: the solution has 4 here
+    let inProgress = session.game
+
+    let question = session.handle(.solve)
+
+    #expect(question == "The game will finish the puzzle for you. Reveal the solution? (yes/no)")
+    #expect(session.pending == .solve)
+    #expect(session.game == inProgress)
+
+    #expect(session.handle(.confirm(true)) == "Revealed the last 51 digits.")  // 50 + the fix
+    #expect(session.game.isSolved)
+  }
+
+  @Test func noKeepsPlaying() {
+    var session = Session.sample()
+    _ = session.handle(.place(Digit(4)!, at: empty))
+    let inProgress = session.game
+    _ = session.handle(.solve)
+
+    #expect(session.handle(.confirm(false)) == "Keeping the current game.")
+    #expect(session.game == inProgress)
+  }
+
+  @Test func aSolvedGameHasNothingLeftToReveal() {
+    var session = Session.sample()
+    _ = session.handle(.solve)
+
+    #expect(session.handle(.solve)?.hasPrefix("The puzzle is solved") == true)
+  }
+
+  @Test func helpMentionsSolve() {
+    #expect(Session.help.contains("solve"))
   }
 }

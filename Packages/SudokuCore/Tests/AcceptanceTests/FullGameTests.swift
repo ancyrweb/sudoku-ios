@@ -303,6 +303,20 @@ struct FullGameTests {
     #expect(try game.revealHint(using: &rng) == r1c3)
     #expect(game.isSolved)
     #expect(throws: MoveError.gameIsOver) { try game.revealHint(using: &rng) }
+
+    // S14 — the game finishes a puzzle the same way, one digit after the other, and
+    // the result is a solved game like any other.
+    var abandoned = Game.sample
+    var steps = 0
+
+    while abandoned.isSolved == false {
+      try abandoned.revealHint(using: &rng)
+      steps += 1
+    }
+
+    #expect(steps == 51)
+    #expect(abandoned.board == solution)
+    #expect(abandoned.isInProgress == false)
   }
 
   @Test("Levels that match the reasoning a puzzle needs")

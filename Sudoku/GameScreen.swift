@@ -22,6 +22,12 @@ struct GameScreen: View {
   /// The level of a new game waiting for the player to confirm losing the current one.
   @State private var pendingNewGame: Difficulty?
 
+  /// Whether the player is being asked to confirm revealing the solution.
+  @State private var isConfirmingSolve = false
+
+  /// Whether the game is filling in the solution, one cell after the other.
+  @State private var isSolving = false
+
   var body: some View {
     GeometryReader { proxy in
       let isLandscape = proxy.size.width > proxy.size.height
@@ -55,6 +61,18 @@ struct GameScreen: View {
     } message: { _ in
       Text("Your current puzzle will be lost.")
     }
+    .alert("Reveal the solution?", isPresented: $isConfirmingSolve) {
+      Button("Reveal", role: .destructive) { startSolving() }
+      Button("Keep Playing", role: .cancel) {}
+    } message: {
+      Text("The game will finish the puzzle for you.")
+    }
+    .task(id: isSolving) {
+      guard isSolving else { return }
+
+      await revealSolution()
+      isSolving = false
+    }
   }
 
   private var header: some View {
@@ -68,8 +86,14 @@ struct GameScreen: View {
         Label("Hint", systemImage: "lightbulb")
           .font(.title3)
       }
-      .disabled(isPreparing || game.isSolved)
-      .padding(.trailing, 16)
+      .disabled(isBusy || game.isSolved)
+
+      Button(action: requestSolve) {
+        Label("Solve", systemImage: "wand.and.stars")
+          .font(.title3)
+      }
+      .disabled(isBusy || game.isSolved)
+      .padding(.horizontal, 16)
 
       Menu {
         ForEach(Difficulty.allCases, id: \.self) { difficulty in
@@ -79,9 +103,13 @@ struct GameScreen: View {
         Label("New Game", systemImage: "plus.circle")
           .font(.title3)
       }
-      .disabled(isPreparing)
+      .disabled(isBusy)
     }
   }
+
+  /// Whether the grid is out of the player's hands: a new puzzle is being prepared, or
+  /// the game is filling in the solution.
+  private var isBusy: Bool { isPreparing || isSolving }
 
   private var board: some View {
     BoardView(game: game, focus: focus, onSelect: select)
@@ -123,6 +151,32 @@ struct GameScreen: View {
     SoundPlayer.shared.play(.reveal)
   }
 
+  /// Reveals the solution, or asks first if the player has work on the grid.
+  private func requestSolve() {
+    if game.isInProgress {
+      isConfirmingSolve = true
+    } else {
+      startSolving()
+    }
+  }
+
+  private func startSolving() {
+    focus = nil
+    isSolving = true
+  }
+
+  /// Fills in the solution one cell after the other, at a pace the player can watch.
+  private func revealSolution() async {
+    var rng = SystemRandomNumberGenerator()
+
+    while game.isSolved == false, Task.isCancelled == false {
+      guard (try? game.revealHint(using: &rng)) != nil else { return }
+
+      SoundPlayer.shared.play(.fill)
+      try? await Task.sleep(for: .milliseconds(70))
+    }
+  }
+
   /// Starts a new game, or asks first if the current one would lose progress.
   private func requestNewGame(_ difficulty: Difficulty) {
     if game.isInProgress {
@@ -132,10 +186,10 @@ struct GameScreen: View {
     }
   }
 
-  /// Whether the focused cell can take a digit: no new puzzle is being prepared, the
+  /// Whether the focused cell can take a digit: the grid is in the player's hands, the
   /// game isn't over, a cell is focused, and it isn't a given.
   private var canEdit: Bool {
-    guard isPreparing == false, game.isSolved == false, let focus else { return false }
+    guard isBusy == false, game.isSolved == false, let focus else { return false }
 
     return game.cell(at: focus).isGiven == false
   }

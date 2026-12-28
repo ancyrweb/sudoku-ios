@@ -15,8 +15,16 @@ struct Session {
   /// UI state, so it lives here and not in ``Game``.
   private(set) var focus: Position?
 
-  /// The level of a new game waiting for the player to confirm losing the current one.
-  private(set) var pendingNewGame: Difficulty?
+  /// What waits for the player's answer, because it would end the game in progress.
+  enum Pending: Equatable {
+    /// Replacing the game with a new one at this level.
+    case newGame(Difficulty)
+    /// Revealing the solution.
+    case solve
+  }
+
+  /// The action waiting for the player to confirm, if any.
+  private(set) var pending: Pending?
 
   /// Makes the puzzle for a new game.
   ///
@@ -40,12 +48,12 @@ struct Session {
 
   /// Applies `command` and returns a message for the player, if there is one to show.
   ///
-  /// ``Command/quit`` is handled by the caller. While a new game waits for confirmation,
+  /// ``Command/quit`` is handled by the caller. While an action waits for confirmation,
   /// any command other than an answer backs out of it, then runs as usual.
   mutating func handle(_ command: Command) -> String? {
     if case .confirm(let answer) = command { return confirm(answer) }
 
-    pendingNewGame = nil
+    pending = nil
 
     switch command {
     case .focus(let position):
@@ -70,6 +78,9 @@ struct Session {
     case .hint:
       return hint()
 
+    case .solve:
+      return solve()
+
     case .showNotes:
       return BoardText.renderNotes(game, focus: focus)
 
@@ -87,7 +98,7 @@ struct Session {
   /// Starts a new game at `difficulty`, or asks first if that would lose progress.
   private mutating func newGame(_ difficulty: Difficulty) -> String {
     guard game.isInProgress == false else {
-      pendingNewGame = difficulty
+      pending = .newGame(difficulty)
       return "Your current puzzle will be lost. Start a new \(difficulty.name) game? (yes/no)"
     }
 
@@ -95,11 +106,16 @@ struct Session {
   }
 
   private mutating func confirm(_ answer: Bool) -> String {
-    guard let difficulty = pendingNewGame else { return "There is nothing to confirm." }
+    guard let action = pending else { return "There is nothing to confirm." }
 
-    pendingNewGame = nil
+    pending = nil
 
-    return answer ? start(difficulty) : "Keeping the current game."
+    guard answer else { return "Keeping the current game." }
+
+    switch action {
+    case .newGame(let difficulty): return start(difficulty)
+    case .solve: return revealSolution()
+    }
   }
 
   private mutating func start(_ difficulty: Difficulty) -> String {
@@ -116,6 +132,35 @@ struct Session {
       focus = position
 
       return "Hint: \(position) is \(game.board[position]!)."
+    } catch {
+      return Self.explain(error, at: focus)
+    }
+  }
+
+  /// Reveals the solution, or asks first if the player has work on the grid.
+  private mutating func solve() -> String {
+    guard game.isInProgress == false else {
+      pending = .solve
+      return "The game will finish the puzzle for you. Reveal the solution? (yes/no)"
+    }
+
+    return revealSolution()
+  }
+
+  /// Reveals digits until the puzzle is solved, all at once: a terminal has no use for
+  /// the pace an app gives it.
+  private mutating func revealSolution() -> String {
+    var revealed = 0
+
+    do throws(MoveError) {
+      repeat {
+        try game.revealHint(using: &rng)
+        revealed += 1
+      } while game.isSolved == false
+
+      focus = nil
+
+      return "Revealed the last \(revealed) digits."
     } catch {
       return Self.explain(error, at: focus)
     }
@@ -166,6 +211,7 @@ struct Session {
       n4        the same, in the focused cell
       notes     show the board with every cell's notes
       hint      reveal the right digit in a cell picked at random
+      solve     reveal every remaining digit
       new hard  start a new game: easy, medium or hard ("new" keeps the level)
       help      show this help
       quit      leave the game
