@@ -1,6 +1,7 @@
 # Sudoku
 
-Personal toy project: a Sudoku game for iPad (MVP), later iPhone and Mac.
+Personal toy project: a Sudoku game for iPad (MVP), later iPhone and Mac. The player
+sees it as **Neuf** (the name under the icon); the project and the code keep `Sudoku`.
 Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
 
 ## Architecture
@@ -55,6 +56,9 @@ swift format lint --strict --recursive --parallel Packages Sudoku
     $(for t in "$BIN"/*.xctest; do echo "-object $t/Contents/MacOS/$(basename "$t" .xctest)"; done) \
     -instr-profile "$BIN/codecov/default.profdata" \
     -ignore-filename-regex='(\.build|Tests)/|SudokuCLI/main\.swift')
+
+# Redraw the app icon (it is generated, not drawn by hand)
+swift Tools/AppIcon.swift Sudoku/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
 # Build the iPad app
 xcodebuild -project Sudoku.xcodeproj -scheme Sudoku \
