@@ -21,6 +21,9 @@ Product scope in `SCOPE.md`, MVP stories in `STORIES.md`.
 - `SudokuCLI` (in the package, product `sudoku`): terminal front end. Parsing
   (`Command`) and session state (`Session`) are tested; `main.swift` is only I/O.
   It must stay possible to play the whole game without the app.
+  - `Sudoku/Design/Theme.swift` is the design system: colours, fonts, spacing, sizes
+    and timings, as named tokens (`Theme.Palette.danger`, `Theme.Space.lg`). Views
+    never write a literal colour, font or spacing: add or change a token there.
 - Dependencies point down only: front ends → `SudokuGame` → `SudokuEngine`.
 - UI state (like the focused cell) belongs to the front end. Game commands take
   explicit positions.

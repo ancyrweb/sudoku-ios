@@ -28,19 +28,19 @@ struct HomeScreen: View {
   @State private var isShowingAbout = false
 
   var body: some View {
-    VStack(spacing: 40) {
-      VStack(spacing: 16) {
+    VStack(spacing: Theme.Space.huge) {
+      VStack(spacing: Theme.Space.lg) {
         Logo()
 
         Text(unfinished == nil ? "Welcome to Neuf" : "Welcome back")
-          .font(.largeTitle.weight(.bold))
+          .font(Theme.Font.display)
 
         Text("Nine digits, one solution.")
-          .font(.title3)
-          .foregroundStyle(.secondary)
+          .font(Theme.Font.body)
+          .foregroundStyle(Theme.Palette.textMuted)
       }
 
-      VStack(spacing: 28) {
+      VStack(spacing: Theme.Space.xxxl) {
         if let unfinished {
           continueButton(unfinished)
         }
@@ -52,18 +52,18 @@ struct HomeScreen: View {
       .overlay {
         if isPreparing {
           ProgressView("Preparing a puzzle…")
-            .padding(24)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .padding(Theme.Space.xxl)
+            .background(Theme.Palette.card, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         }
       }
     }
-    .frame(maxWidth: 440)
-    .padding(32)
+    .frame(maxWidth: Theme.Size.homeWidth)
+    .padding(Theme.Space.xxxl)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .overlay(alignment: .bottom) {
       Button("About Neuf") { isShowingAbout = true }
-        .font(.subheadline)
-        .padding(24)
+        .font(Theme.Font.detail)
+        .padding(Theme.Space.xxl)
     }
     .sheet(isPresented: $isShowingAbout) { AboutView() }
     .alert(
@@ -90,34 +90,34 @@ struct HomeScreen: View {
 
   private func continueButton(_ game: Game) -> some View {
     Button(action: onContinue) {
-      VStack(spacing: 4) {
+      VStack(spacing: Theme.Space.xs) {
         Text("Continue")
-          .font(.title2.weight(.semibold))
+          .font(Theme.Font.sectionTitle)
 
         Text("\(game.difficulty.name) · \(game.elapsed.formatted(game.elapsed.clockFormat))")
-          .font(.subheadline)
+          .font(Theme.Font.detail)
           .monospacedDigit()
-          .opacity(0.85)
+          .opacity(Theme.Palette.detailOnAccent)
       }
-      .frame(maxWidth: .infinity, minHeight: 64)
+      .frame(maxWidth: .infinity, minHeight: Theme.Size.mainButtonHeight)
     }
     .buttonStyle(.borderedProminent)
   }
 
   private var newGame: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: Theme.Space.md) {
       Text("New Game")
-        .font(.headline)
-        .foregroundStyle(.secondary)
+        .font(Theme.Font.label)
+        .foregroundStyle(Theme.Palette.textMuted)
 
-      HStack(spacing: 12) {
+      HStack(spacing: Theme.Space.md) {
         ForEach(Difficulty.allCases, id: \.self) { difficulty in
           Button {
             requestNewGame(difficulty)
           } label: {
             Text(difficulty.name)
-              .font(.title3.weight(.medium))
-              .frame(maxWidth: .infinity, minHeight: 56)
+              .font(Theme.Font.rowTitle)
+              .frame(maxWidth: .infinity, minHeight: Theme.Size.keyHeight)
           }
           .buttonStyle(.bordered)
         }
@@ -127,26 +127,26 @@ struct HomeScreen: View {
 
   private var lessons: some View {
     Button(action: onLearn) {
-      HStack(spacing: 12) {
+      HStack(spacing: Theme.Space.md) {
         Image(systemName: "graduationcap")
-          .font(.title2)
+          .font(Theme.Font.rowIcon)
 
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
           Text("Learn")
-            .font(.title3.weight(.medium))
+            .font(Theme.Font.rowTitle)
 
           Text("\(learntCount) of \(Lesson.all.count) lessons learnt")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(Theme.Font.detail)
+            .foregroundStyle(Theme.Palette.textMuted)
         }
 
         Spacer()
 
         Image(systemName: "chevron.right")
-          .foregroundStyle(.tertiary)
+          .foregroundStyle(Theme.Palette.textFaint)
       }
-      .padding(.horizontal, 8)
-      .frame(maxWidth: .infinity, minHeight: 56)
+      .padding(.horizontal, Theme.Space.sm)
+      .frame(maxWidth: .infinity, minHeight: Theme.Size.keyHeight)
     }
     .buttonStyle(.bordered)
   }

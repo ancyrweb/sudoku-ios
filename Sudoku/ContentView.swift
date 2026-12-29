@@ -55,9 +55,9 @@ struct ContentView: View {
         .transition(.opacity)
       }
     }
-    .animation(.easeInOut(duration: 0.25), value: isPlaying)
-    .animation(.easeInOut(duration: 0.25), value: lesson == nil)
-    .animation(.easeInOut(duration: 0.25), value: isLearning)
+    .animation(Theme.Motion.screen, value: isPlaying)
+    .animation(Theme.Motion.screen, value: lesson == nil)
+    .animation(Theme.Motion.screen, value: isLearning)
     .task {
       // The saved game, if any: the home screen offers to continue it.
       if game == nil { game = saved.load() }

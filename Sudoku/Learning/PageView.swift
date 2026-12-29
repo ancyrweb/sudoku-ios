@@ -6,7 +6,7 @@ struct PageView: View {
   let page: Page
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
+    VStack(alignment: .leading, spacing: Theme.Space.xl) {
       ForEach(Array(page.blocks.enumerated()), id: \.offset) { _, block in
         switch block {
         case .paragraph(let text):
@@ -23,7 +23,7 @@ struct PageView: View {
         }
       }
     }
-    .font(.title3)
+    .font(Theme.Font.body)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -31,20 +31,20 @@ struct PageView: View {
   private func diagram(_ code: String) -> some View {
     ScrollView(.horizontal) {
       Text(code)
-        .font(.system(.body, design: .monospaced))
-        .padding(16)
+        .font(Theme.Font.mono)
+        .padding(Theme.Space.lg)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+    .background(Theme.Palette.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel))
   }
 
   private func list(_ items: [String], ordered: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Theme.Space.md) {
       ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
           Text(ordered ? "\(index + 1)." : "•")
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.Palette.textMuted)
 
           Text(Self.inline(item))
         }
@@ -66,10 +66,10 @@ struct PageView: View {
         if index == 0 { Divider() }
       }
     }
-    .font(.body)
-    .padding(16)
+    .font(Theme.Font.bodySmall)
+    .padding(Theme.Space.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+    .background(Theme.Palette.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel))
   }
 
   /// `text` with its inline Markdown (bold, italic) applied; as written if it can't be read.

@@ -25,7 +25,7 @@ struct NumberPad: View {
     switch arrangement {
     case .row:
       // Keys share the width of the board.
-      HStack(spacing: 12) {
+      HStack(spacing: Theme.Space.md) {
         ForEach(Digit.all, id: \.self, content: digitKey)
 
         if showsEditingKeys {
@@ -35,7 +35,7 @@ struct NumberPad: View {
       }
 
     case .block:
-      VStack(spacing: 12) {
+      VStack(spacing: Theme.Space.md) {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
           ForEach(0..<3) { row in
             GridRow {
@@ -45,7 +45,7 @@ struct NumberPad: View {
         }
 
         if showsEditingKeys {
-          HStack(spacing: 12) {
+          HStack(spacing: Theme.Space.md) {
             eraseKey
             notesKey
           }
@@ -61,8 +61,8 @@ struct NumberPad: View {
     } label: {
       // Smaller and lighter in notes mode, like the notes themselves.
       Text(digit.description)
-        .font(isTakingNotes ? .title3 : .title.weight(.medium))
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .font(isTakingNotes ? Theme.Font.keyNote : Theme.Font.key)
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.keyHeight)
     }
     .buttonStyle(.bordered)
   }
@@ -71,8 +71,8 @@ struct NumberPad: View {
     Toggle(isOn: $isTakingNotes) {
       Label("Notes", systemImage: isTakingNotes ? "pencil.circle.fill" : "pencil")
         .labelStyle(.iconOnly)
-        .font(.title)
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .font(Theme.Font.keyIcon)
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.keyHeight)
     }
     .toggleStyle(.button)
     .buttonStyle(.bordered)
@@ -83,8 +83,8 @@ struct NumberPad: View {
     Button(action: onErase) {
       Label("Erase", systemImage: "delete.left")
         .labelStyle(.iconOnly)
-        .font(.title)
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .font(Theme.Font.keyIcon)
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.keyHeight)
     }
     .buttonStyle(.bordered)
   }

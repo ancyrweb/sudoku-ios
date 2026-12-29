@@ -44,10 +44,10 @@ struct GameScreen: View {
       let isLandscape = proxy.size.width > proxy.size.height
       let layout =
         isLandscape
-        ? AnyLayout(HStackLayout(spacing: 40))
-        : AnyLayout(VStackLayout(spacing: 40))
+        ? AnyLayout(HStackLayout(spacing: Theme.Space.huge))
+        : AnyLayout(VStackLayout(spacing: Theme.Space.huge))
 
-      VStack(spacing: 24) {
+      VStack(spacing: Theme.Space.xxl) {
         header
 
         layout {
@@ -55,7 +55,7 @@ struct GameScreen: View {
           numberPad(isLandscape: isLandscape)
         }
       }
-      .padding(32)
+      .padding(Theme.Space.xxxl)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .onChange(of: game.puzzle) {
@@ -66,7 +66,7 @@ struct GameScreen: View {
       guard refusedBy.isEmpty == false else { return }
 
       // Cancelled, and so restarted, if another note is refused meanwhile.
-      guard (try? await Task.sleep(for: .seconds(1.5))) != nil else { return }
+      guard (try? await Task.sleep(for: Theme.Motion.pointOutDuration)) != nil else { return }
 
       refusedBy = []
     }
@@ -107,13 +107,13 @@ struct GameScreen: View {
       Button(action: onHome) {
         Label("Home", systemImage: "house")
           .labelStyle(.iconOnly)
-          .font(.title3)
+          .font(Theme.Font.body)
       }
       .disabled(isSolving)
-      .padding(.trailing, 16)
+      .padding(.trailing, Theme.Space.lg)
 
       Text(game.difficulty.name)
-        .font(.title.weight(.semibold))
+        .font(Theme.Font.screenTitle)
 
       Spacer()
 
@@ -123,8 +123,8 @@ struct GameScreen: View {
       } icon: {
         Image(systemName: "clock")
       }
-      .font(.title3)
-      .foregroundStyle(.secondary)
+      .font(Theme.Font.body)
+      .foregroundStyle(Theme.Palette.textMuted)
       .accessibilityLabel("Time spent")
       .accessibilityValue(
         Text(game.elapsed, format: .units(allowed: [.hours, .minutes, .seconds])))
@@ -133,7 +133,7 @@ struct GameScreen: View {
 
       Button(action: hint) {
         Label("Hint", systemImage: "lightbulb")
-          .font(.title3)
+          .font(Theme.Font.body)
       }
       .disabled(isBusy || game.isSolved)
 
@@ -141,10 +141,10 @@ struct GameScreen: View {
         isConfirmingSolve = true
       } label: {
         Label("Solve", systemImage: "wand.and.stars")
-          .font(.title3)
+          .font(Theme.Font.body)
       }
       .disabled(isBusy || game.isSolved)
-      .padding(.horizontal, 16)
+      .padding(.horizontal, Theme.Space.lg)
 
       Menu {
         ForEach(Difficulty.allCases, id: \.self) { difficulty in
@@ -152,7 +152,7 @@ struct GameScreen: View {
         }
       } label: {
         Label("New Game", systemImage: "plus.circle")
-          .font(.title3)
+          .font(Theme.Font.body)
       }
       .disabled(isBusy)
     }
@@ -176,7 +176,7 @@ struct GameScreen: View {
 
   private var board: some View {
     BoardView(game: game, focus: focus, pointedOut: refusedBy, onSelect: select)
-      .animation(.easeOut(duration: 0.2), value: refusedBy)
+      .animation(Theme.Motion.pointOut, value: refusedBy)
       .overlay {
         if isPreparing {
           ProgressView()
@@ -186,7 +186,7 @@ struct GameScreen: View {
             .transition(.scale(scale: 0.6).combined(with: .opacity))
         }
       }
-      .animation(.spring(duration: 0.5, bounce: 0.4), value: game.isSolved)
+      .animation(Theme.Motion.celebrate, value: game.isSolved)
   }
 
   private func numberPad(isLandscape: Bool) -> some View {
@@ -229,7 +229,7 @@ struct GameScreen: View {
       guard (try? game.revealHint(using: &rng)) != nil else { return }
 
       SoundPlayer.shared.play(.fill)
-      try? await Task.sleep(for: .milliseconds(70))
+      try? await Task.sleep(for: Theme.Motion.solveStep)
     }
   }
 

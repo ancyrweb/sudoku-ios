@@ -37,10 +37,10 @@ struct LessonScreen: View {
       let isLandscape = proxy.size.width > proxy.size.height
       let layout =
         isLandscape
-        ? AnyLayout(HStackLayout(spacing: 40))
-        : AnyLayout(VStackLayout(spacing: 32))
+        ? AnyLayout(HStackLayout(spacing: Theme.Space.huge))
+        : AnyLayout(VStackLayout(spacing: Theme.Space.xxxl))
 
-      VStack(spacing: 24) {
+      VStack(spacing: Theme.Space.xxl) {
         header
 
         switch lesson.current {
@@ -78,21 +78,21 @@ struct LessonScreen: View {
           completion
         }
       }
-      .padding(32)
+      .padding(Theme.Space.xxxl)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 
   private var header: some View {
-    HStack(spacing: 16) {
+    HStack(spacing: Theme.Space.lg) {
       Button(action: onDone) {
         Label("Lessons", systemImage: "chevron.left")
           .labelStyle(.iconOnly)
-          .font(.title3)
+          .font(Theme.Font.body)
       }
 
       Text(lesson.lesson.title)
-        .font(.title.weight(.semibold))
+        .font(Theme.Font.screenTitle)
 
       Spacer()
 
@@ -101,22 +101,22 @@ struct LessonScreen: View {
         .accessibilityLabel("Progress in the lesson")
 
       Text("\(min(lesson.completedSteps + 1, lesson.steps.count)) of \(lesson.steps.count)")
-        .font(.title3)
+        .font(Theme.Font.body)
         .monospacedDigit()
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.Palette.textMuted)
     }
   }
 
   private func reading(_ page: Page) -> some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 28) {
+      VStack(alignment: .leading, spacing: Theme.Space.xxxl) {
         PageView(page: page)
 
         nextButton
       }
-      .frame(maxWidth: 640)
+      .frame(maxWidth: Theme.Size.readingWidth)
       .frame(maxWidth: .infinity)
-      .padding(.vertical, 16)
+      .padding(.vertical, Theme.Space.lg)
     }
     .scrollIndicators(.hidden)
     .id(lesson.completedSteps)  // each page starts from its top
@@ -139,44 +139,44 @@ struct LessonScreen: View {
   private func panel(
     isLandscape: Bool, @ViewBuilder content: () -> some View
   ) -> some View {
-    VStack(alignment: .leading, spacing: 20) {
+    VStack(alignment: .leading, spacing: Theme.Space.xl) {
       content()
 
       if lesson.canAdvance { nextButton }
     }
-    .font(.title3)
+    .font(Theme.Font.body)
     .frame(maxWidth: isLandscape ? 300 : .infinity, alignment: .leading)
   }
 
   private var nextButton: some View {
     Button(action: advance) {
       Text(lesson.completedSteps + 1 == lesson.steps.count ? "Finish" : "Next")
-        .font(.title3.weight(.semibold))
-        .frame(maxWidth: .infinity, minHeight: 48)
+        .font(Theme.Font.action)
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.buttonHeight)
     }
     .buttonStyle(.borderedProminent)
   }
 
   private var completion: some View {
-    VStack(spacing: 20) {
+    VStack(spacing: Theme.Space.xl) {
       Image(systemName: "checkmark.seal.fill")
-        .font(.system(size: 72))
-        .foregroundStyle(.green)
+        .font(Theme.Font.hero)
+        .foregroundStyle(Theme.Palette.success)
 
       Text("Lesson complete")
-        .font(.largeTitle.weight(.bold))
+        .font(Theme.Font.display)
 
       Text(conclusion)
-        .font(.title3)
-        .foregroundStyle(.secondary)
+        .font(Theme.Font.body)
+        .foregroundStyle(Theme.Palette.textMuted)
 
       Button(action: onDone) {
         Text("Done")
-          .font(.title3.weight(.semibold))
-          .frame(maxWidth: 240, minHeight: 48)
+          .font(Theme.Font.action)
+          .frame(maxWidth: Theme.Size.buttonWidth, minHeight: Theme.Size.buttonHeight)
       }
       .buttonStyle(.borderedProminent)
-      .padding(.top, 12)
+      .padding(.top, Theme.Space.md)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
@@ -224,18 +224,22 @@ struct LessonScreen: View {
 private struct FeedbackLabel: View {
   let feedback: Feedback
 
+  /// The colour that says whether the answer is right.
+  private var tone: Color {
+    feedback.isCorrect ? Theme.Palette.success : Theme.Palette.danger
+  }
+
   var body: some View {
     Label {
       Text(feedback.explanation)
     } icon: {
       Image(systemName: feedback.isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
-        .foregroundStyle(feedback.isCorrect ? .green : .red)
+        .foregroundStyle(tone)
     }
-    .padding(16)
+    .padding(Theme.Space.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
-      (feedback.isCorrect ? Color.green : Color.red).opacity(0.12),
-      in: RoundedRectangle(cornerRadius: 12))
+      Theme.Palette.wash(tone), in: RoundedRectangle(cornerRadius: Theme.Radius.panel))
   }
 }
 

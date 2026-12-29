@@ -14,42 +14,42 @@ struct LearnScreen: View {
   let onLearn: (Lesson) -> Void
 
   var body: some View {
-    VStack(spacing: 24) {
+    VStack(spacing: Theme.Space.xxl) {
       header
 
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 32) {
+        LazyVStack(alignment: .leading, spacing: Theme.Space.xxxl) {
           ForEach(Handbook.shared.chapters) { chapter in
             section(chapter)
           }
         }
-        .padding(.bottom, 32)
+        .padding(.bottom, Theme.Space.xxxl)
       }
       .scrollIndicators(.hidden)
     }
-    .frame(maxWidth: 640)
-    .padding([.horizontal, .top], 32)
+    .frame(maxWidth: Theme.Size.readingWidth)
+    .padding([.horizontal, .top], Theme.Space.xxxl)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   private var header: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 16) {
+    VStack(alignment: .leading, spacing: Theme.Space.md) {
+      HStack(spacing: Theme.Space.lg) {
         Button(action: onHome) {
           Label("Home", systemImage: "house")
             .labelStyle(.iconOnly)
-            .font(.title3)
+            .font(Theme.Font.body)
         }
 
         Text("Learn")
-          .font(.largeTitle.weight(.bold))
+          .font(Theme.Font.display)
 
         Spacer()
 
         Text("\(progress.learntLessons.count) of \(Lesson.all.count) learnt")
-          .font(.headline)
+          .font(Theme.Font.label)
           .monospacedDigit()
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Theme.Palette.textMuted)
       }
 
       ProgressView(value: Double(progress.learntLessons.count), total: Double(Lesson.all.count))
@@ -60,17 +60,18 @@ struct LearnScreen: View {
   private func section(_ chapter: Chapter) -> some View {
     let learnt = chapter.lessons.filter(progress.hasLearnt).count
 
-    return VStack(alignment: .leading, spacing: 10) {
+    return VStack(alignment: .leading, spacing: Theme.Space.md) {
       HStack(alignment: .firstTextBaseline) {
         Text(chapter.title)
-          .font(.title2.weight(.semibold))
+          .font(Theme.Font.sectionTitle)
 
         Spacer()
 
         Text("\(learnt) of \(chapter.lessons.count)")
-          .font(.subheadline)
+          .font(Theme.Font.detail)
           .monospacedDigit()
-          .foregroundStyle(learnt == chapter.lessons.count ? Color.green : Color.secondary)
+          .foregroundStyle(
+            learnt == chapter.lessons.count ? Theme.Palette.success : Theme.Palette.neutral)
       }
 
       ForEach(chapter.lessons) { lesson in
@@ -85,40 +86,40 @@ struct LearnScreen: View {
     return Button {
       onLearn(lesson)
     } label: {
-      HStack(spacing: 16) {
+      HStack(spacing: Theme.Space.lg) {
         Image(systemName: isLearnt ? "checkmark.seal.fill" : icon(for: lesson))
-          .font(.title2)
-          .foregroundStyle(isLearnt ? Color.green : Color.accentColor)
-          .frame(width: 36)
+          .font(Theme.Font.rowIcon)
+          .foregroundStyle(isLearnt ? Theme.Palette.success : Theme.Palette.accent)
+          .frame(width: Theme.Size.rowIconWidth)
 
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
           Text(lesson.title)
-            .font(.title3.weight(.medium))
-            .foregroundStyle(.primary)
+            .font(Theme.Font.rowTitle)
+            .foregroundStyle(Theme.Palette.text)
 
           if lesson.summary.isEmpty == false {
             Text(lesson.summary)
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
+              .font(Theme.Font.detail)
+              .foregroundStyle(Theme.Palette.textMuted)
               .lineLimit(2)
           }
 
           Text(progress.status(of: lesson))
-            .font(.footnote)
-            .foregroundStyle(isLearnt ? Color.green : Color.secondary)
+            .font(Theme.Font.caption)
+            .foregroundStyle(isLearnt ? Theme.Palette.success : Theme.Palette.neutral)
         }
         .multilineTextAlignment(.leading)
 
         Spacer()
 
         Image(systemName: "chevron.right")
-          .foregroundStyle(.tertiary)
+          .foregroundStyle(Theme.Palette.textFaint)
       }
-      .padding(.vertical, 6)
+      .padding(.vertical, Theme.Space.sm)
       .frame(maxWidth: .infinity)
     }
     .buttonStyle(.bordered)
-    .buttonBorderShape(.roundedRectangle(radius: 16))
+    .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.card))
   }
 
   /// A pencil for lessons with practice on a board, a book for those that are read.

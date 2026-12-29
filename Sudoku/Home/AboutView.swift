@@ -6,16 +6,16 @@ struct AboutView: View {
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 28) {
-        VStack(spacing: 12) {
+      VStack(spacing: Theme.Space.xxxl) {
+        VStack(spacing: Theme.Space.md) {
           Logo(side: 104)
 
           Text("Neuf")
-            .font(.largeTitle.weight(.bold))
+            .font(Theme.Font.display)
 
           Text("A Sudoku with a fresh puzzle every time, solvable by logic alone.")
-            .font(.body)
-            .foregroundStyle(.secondary)
+            .font(Theme.Font.bodySmall)
+            .foregroundStyle(Theme.Palette.textMuted)
             .multilineTextAlignment(.center)
         }
 
@@ -24,10 +24,10 @@ struct AboutView: View {
           Divider()
           row("Author", AppInfo.author)
         }
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.Palette.panel, in: RoundedRectangle(cornerRadius: Theme.Radius.panel))
       }
-      .frame(maxWidth: 360)
-      .padding(32)
+      .frame(maxWidth: Theme.Size.aboutWidth)
+      .padding(Theme.Space.xxxl)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .navigationTitle("About")
       .navigationBarTitleDisplayMode(.inline)
@@ -46,10 +46,10 @@ struct AboutView: View {
       Spacer()
 
       Text(value)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.Palette.textMuted)
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
+    .padding(.horizontal, Theme.Space.lg)
+    .padding(.vertical, Theme.Space.md)
     .accessibilityElement(children: .combine)
   }
 }

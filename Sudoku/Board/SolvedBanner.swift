@@ -4,11 +4,11 @@ import SwiftUI
 struct SolvedBanner: View {
   var body: some View {
     Label("Solved!", systemImage: "checkmark.seal.fill")
-      .font(.largeTitle.bold())
-      .padding(.horizontal, 32)
-      .padding(.vertical, 20)
-      .background(.regularMaterial, in: Capsule())
-      .shadow(radius: 12)
+      .font(Theme.Font.display)
+      .padding(.horizontal, Theme.Space.xxxl)
+      .padding(.vertical, Theme.Space.xl)
+      .background(Theme.Palette.card, in: Capsule())
+      .shadow(radius: Theme.Size.shadow)
   }
 }
 

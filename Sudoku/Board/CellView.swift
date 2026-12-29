@@ -34,21 +34,27 @@ struct CellView: View {
 
   var body: some View {
     ZStack {
-      Rectangle().fill(.background)
+      Rectangle().fill(Theme.Palette.surface)
       Rectangle().fill(background)
 
       if isInConflict {
-        Rectangle().fill(.red.opacity(0.15))
+        Rectangle().fill(Theme.Palette.cellConflict)
       }
 
       if isPointedOut {
-        Rectangle().fill(.red.opacity(0.3))
-        Rectangle().strokeBorder(.red, lineWidth: max(2, side * 0.05))
+        Rectangle().fill(Theme.Palette.cellPointedOut)
+        Rectangle().strokeBorder(
+          Theme.Palette.danger,
+          lineWidth: max(Theme.Board.pointerLine, side * Theme.Board.pointerScale))
       }
 
       if let digit = cell.digit {
         Text(digit.description)
-          .font(.system(size: side * 0.6, weight: cell.isGiven ? .semibold : .regular))
+          .font(
+            .system(
+              size: side * Theme.Board.digitScale,
+              weight: cell.isGiven ? Theme.Board.givenWeight : Theme.Board.entryWeight)
+          )
           .foregroundStyle(digitStyle)
       } else if notes.isEmpty == false {
         NotesGrid(notes: notes, emphasized: emphasizedNote, side: side)
@@ -59,18 +65,18 @@ struct CellView: View {
   }
 
   private var digitStyle: AnyShapeStyle {
-    if isInConflict || isPointedOut { return AnyShapeStyle(.red) }
+    if isInConflict || isPointedOut { return AnyShapeStyle(Theme.Palette.danger) }
 
-    return cell.isGiven ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint)
+    return cell.isGiven ? AnyShapeStyle(Theme.Palette.text) : AnyShapeStyle(Theme.Palette.accent)
   }
 
   private var background: AnyShapeStyle {
     switch highlight {
     case .none: AnyShapeStyle(.clear)
-    case .peer: AnyShapeStyle(.tint.opacity(0.12))
+    case .peer: AnyShapeStyle(Theme.Palette.cellPeer)
     // Another hue, so the same digit stands out from the peers it often sits among.
-    case .sameDigit: AnyShapeStyle(.orange.opacity(0.3))
-    case .focused: AnyShapeStyle(.tint.opacity(0.35))
+    case .sameDigit: AnyShapeStyle(Theme.Palette.cellSameDigit)
+    case .focused: AnyShapeStyle(Theme.Palette.cellFocused)
     }
   }
 }
@@ -91,11 +97,18 @@ private struct NotesGrid: View {
             let isEmphasized = digit == emphasized
 
             Text(notes.contains(digit) ? digit.description : " ")
-              .font(.system(size: side * 0.24, weight: isEmphasized ? .heavy : .medium))
-              .foregroundStyle(isEmphasized ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-              .frame(width: side / 3.4, height: side / 3.4)
+              .font(
+                .system(
+                  size: side * Theme.Board.noteScale,
+                  weight: isEmphasized ? Theme.Board.noteEmphasisWeight : Theme.Board.noteWeight)
+              )
+              .foregroundStyle(
+                isEmphasized
+                  ? AnyShapeStyle(Theme.Palette.highlight) : AnyShapeStyle(Theme.Palette.textMuted)
+              )
+              .frame(width: side / Theme.Board.noteSpots, height: side / Theme.Board.noteSpots)
               .background(
-                isEmphasized && notes.contains(digit) ? Color.orange.opacity(0.2) : .clear,
+                isEmphasized && notes.contains(digit) ? Theme.Palette.noteEmphasis : .clear,
                 in: Circle())
           }
         }

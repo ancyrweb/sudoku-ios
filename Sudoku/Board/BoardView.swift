@@ -77,13 +77,13 @@ private struct GridLines: View {
         let isBoxEdge = index % 3 == 0
         context.stroke(
           path,
-          with: .color(isBoxEdge ? .primary : .secondary.opacity(0.5)),
-          lineWidth: isBoxEdge ? 3 : 1
+          with: .color(isBoxEdge ? Theme.Palette.gridLine : Theme.Palette.gridLineThin),
+          lineWidth: isBoxEdge ? Theme.Board.boxLine : Theme.Board.cellLine
         )
       }
     }
     // Drawn inside the edge so it isn't clipped to half its width.
-    .overlay(Rectangle().strokeBorder(.primary, lineWidth: 3))
+    .overlay(Rectangle().strokeBorder(Theme.Palette.gridLine, lineWidth: Theme.Board.boxLine))
     .allowsHitTesting(false)
   }
 }
